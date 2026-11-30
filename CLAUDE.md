@@ -4,7 +4,7 @@ Guía para Claude Code en este repositorio.
 
 ## Qué es
 
-`win-reprod`: un widget flotante encima de la taskbar de Windows que controla la reproducción
+`taskbar-media-hud` (Taskbar Media HUD): un panel oculto en el borde superior de la pantalla que controla la reproducción
 de cualquier app (Spotify, navegadores, etc.) mediante GSMTC. La especificación, los
 requisitos y el roadmap están en `spec/spec.md`: **léela antes de añadir funcionalidad** y
 mantenla al día cuando cambie el comportamiento.
@@ -16,8 +16,11 @@ mantenla al día cuando cambie el comportamiento.
 - `crates/audio-beat/`: captura loopback y detector de golpes. Tampoco depende de Tauri. El
   detector tiene tests (`cargo test -p audio-beat`); `--example listen` lo prueba con audio real.
 - `apps/desktop/`: la app Tauri. Une `media-core` con la ventana, la bandeja y la UI. `src/reveal.rs` controla el panel oculto (Win32: cursor y estilo no activable).
+  `src/settings.rs` guarda los ajustes en `settings.json`; `src/beat.rs` enciende la escucha si el
+  panel está abierto o la ventana de ajustes (`settings`, creada en `src/window.rs`) está visible.
   Nada de llamadas a la API `windows::Media` aquí.
-- `apps/desktop/ui/`: HTML/CSS/JS con módulos ES, sin bundler (npm solo trae la CLI de Tauri). Toda llamada al backend
+- `apps/desktop/ui/`: `index.html` (panel) y `settings.html` (ajustes). Los personajes viven en
+  `ui/characters/<clave>/` y se registran en `ui/js/characters.js`. HTML/CSS/JS con módulos ES, sin bundler (npm solo trae la CLI de Tauri). Toda llamada al backend
   pasa por `ui/js/api.js`.
 - Una app nueva (CLI, servicio de atajos…) va en `apps/<nombre>` y reutiliza `media-core`.
 

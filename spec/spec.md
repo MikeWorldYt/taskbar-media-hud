@@ -1,10 +1,10 @@
-# Especificación — win-reprod
+# Especificación — taskbar-media-hud (Taskbar Media HUD)
 
 | | |
 |---|---|
-| Versión del documento | 0.2 |
+| Versión del documento | 0.3 |
 | Fecha | 2026-11-30 |
-| Estado | Borrador; v0.1 funcionando con panel oculto en el borde superior |
+| Estado | Borrador; app 0.0.1 con panel oculto en el borde superior y ventana de ajustes |
 
 ## 1. Objetivo
 
@@ -38,12 +38,13 @@ visible junto a la taskbar, sin cambiar de ventana ni de pestaña.
 | RF-05 | Si la app elegida se cierra, volver a la sesión que elija Windows. | v0.1 |
 | RF-06 | Mostrar un estado vacío ("Nada sonando") cuando no hay sesiones. | v0.1 |
 | RF-07 | El panel vive escondido fuera de la pantalla y baja desde el borde superior (centro) cuando el cursor se queda ahí 150 ms sin botón pulsado; sube 450 ms después de que el cursor salga del panel. | v0.1 |
-| RF-08 | Icono en la bandeja con "Fijar panel abierto" y Salir. | v0.1 |
+| RF-08 | Icono en la bandeja ("Taskbar Media HUD") con "Ajustes…", "Fijar panel abierto" y Salir. | v0.1 |
 | RF-09 | Configurar la zona activadora (centro, izquierda, derecha, ancho completo) y el monitor. | v0.2 |
 | RF-10 | Arrancar con Windows (opcional, desde la bandeja). | v0.2 |
 | RF-11 | Línea de reproducción con tiempo transcurrido y total: ondulada y animada mientras suena, recta en pausa. Clic en la línea salta a esa posición si la app lo permite. Se oculta si la duración es desconocida. | v0.1 |
 | RF-15 | Letras de canciones: descartado (no aporta para este uso). | — |
-| RF-16 | El Bongo Cat asoma en la esquina inferior derecha y cambia de pata en cada golpe del audio del sistema. En pausa se queda quieto y algo apagado. Fotogramas en `ui/img/bongo-*.png`. | v0.1 |
+| RF-16 | El Bongo Cat asoma en la esquina inferior derecha y cambia de pata en cada golpe del audio del sistema. En pausa se queda quieto y algo apagado. Fotogramas en `ui/characters/bongo-cat/{left,right}.png`; el personaje sale del registro `ui/js/characters.js` y cambia al momento si se elige otro en los ajustes. | v0.1 |
+| RF-17 | Ventana de ajustes ("Ajustes…" en la bandeja): ventana normal con marco, ~380×460, no siempre encima; cerrarla solo la oculta. Muestra el BPM en vivo y un punto que destella en cada golpe; sliders de desfase (−200…200 ms, positivo = golpea antes), sensibilidad (confianza mínima 0,05…0,6), BPM mínimo, máximo y preferido; selector de personaje (de momento solo Bongo Cat) y "Restablecer". Los cambios se aplican al momento y se guardan en `settings.json` (carpeta de configuración de la app). Al arrancar se cargan; si el archivo falta o no es válido se usan los de fábrica. | v0.1 |
 | RF-12 | Atajos de teclado globales configurables. | v0.3 |
 | RF-13 | Modo compacto (solo botones). | v0.3 |
 | RF-14 | Ajustes: tema, opacidad, tamaño. | v0.4 |
@@ -78,7 +79,7 @@ visible junto a la taskbar, sin cambiar de ventana ni de pestaña.
 
 ┌──────────── crates/audio-beat ──────────────────────┐
 │  captura loopback WASAPI (cpal) → Detector → "beat" │
-│  activa solo mientras el panel está abierto         │
+│  activa con el panel abierto o los ajustes visibles │
 └─────────────────────────────────────────────────────┘
 ```
 
@@ -96,8 +97,13 @@ visible junto a la taskbar, sin cambiar de ventana ni de pestaña.
 - `audio-beat` captura lo que suena por la salida por defecto (loopback, sin micrófono), lo pasa a
   mono, filtra graves (~150 Hz) y mide la energía en bloques de 20 ms. Hay golpe si la energía
   sube, supera 1,5 × la media del último segundo y han pasado ≥ 120 ms desde el anterior. Se
-  reabre solo si falla o cambia la salida (auriculares). `reveal.rs` la enciende al abrir el panel
-  y la apaga al cerrarlo.
+  reabre solo si falla o cambia la salida (auriculares). `src/beat.rs` (`BeatGate`) la enciende
+  si el panel está abierto (aviso de `reveal.rs`) o la ventana de ajustes está visible, y la apaga
+  cuando no se da ninguna de las dos. El afinado (`Tuning`) se cambia en caliente con
+  `BeatHandle::set_tuning`.
+- `src/settings.rs` guarda los ajustes (`Settings`) en `app_config_dir()/settings.json`.
+  `src/window.rs` crea la ventana `settings` (`ui/settings.html`) la primera vez que se abre y,
+  al cerrarla, solo la oculta.
 - El gato reacciona a todo el audio del sistema, no solo a la sesión activa; la UI ignora los
   golpes si la sesión no está sonando.
 
@@ -126,8 +132,26 @@ visible junto a la taskbar, sin cambiar de ventana ni de pestaña.
 | `previous_track` | — | Pista anterior. |
 | `cycle_source` | — | Fija la siguiente app con sesión como activa. |
 | `seek` | `{ positionMs: number }` | Salta a esa posición (ms desde el inicio de la pista). |
+| `get_settings` | — | Devuelve los ajustes actuales (`Settings`). |
+| `set_settings` | `{ settings: Settings }` | Sanea, aplica al detector, emite `settings-changed` y guarda en disco. Los campos que faltan toman su valor por defecto: `{ settings: {} }` restablece todo. |
 
-Todos devuelven `Result<(), String>`; el error solo ocurre si el hilo de medios murió.
+Los comandos de medios devuelven `Result<(), String>`; el error solo ocurre si el hilo de medios
+murió. `set_settings` devuelve error si no pudo guardar el archivo (los ajustes ya se aplicaron).
+
+`Settings` (camelCase):
+
+```ts
+{
+  tuning: {
+    offsetMs: number;       // desfase; positivo = el gato golpea antes (defecto 40)
+    minConfidence: number;  // confianza mínima para emitir golpes (defecto 0.2)
+    minBpm: number;         // defecto 70
+    maxBpm: number;         // defecto 180
+    preferredBpm: number;   // tempo hacia el que tira ante la duda (defecto 120)
+  };
+  character: string;        // clave de ui/js/characters.js (defecto "bongo-cat")
+}
+```
 
 ### Eventos
 
@@ -155,7 +179,11 @@ calcula `positionMs + (Date.now() - updatedAtMs)`, limitado a `durationMs`.
 `panel` — payload `boolean`. `true`: la UI añade la clase `open` (el panel baja). `false`: la
 quita (sube). La duración de la animación CSS (`--slide`) debe coincidir con `ANIM` en `reveal.rs`.
 
-`beat` — payload `number` (0–1, fuerza del golpe). Solo llega con el panel abierto.
+`beat` — payload `{ confidence: number; bpm: number }` (confianza 0–1 y tempo estimado). Solo
+llega con el panel abierto o la ventana de ajustes visible.
+
+`settings-changed` — payload `Settings` (ya saneados). Se emite a todas las ventanas tras cada
+`set_settings`: el panel cambia de personaje y la ventana de ajustes refresca los sliders.
 
 ## 7. Roadmap
 
@@ -164,7 +192,7 @@ quita (sube). La duración de la animación CSS (`--slide`) debe coincidir con `
 | v0.1 | RF-01…RF-08. Primera compilación y prueba con Spotify + YouTube Music. |
 | v0.2 | Eventos nativos de GSMTC en vez de polling. RF-09, RF-10. Una sola instancia. No abrir con apps a pantalla completa. |
 | v0.3 | RF-12, RF-13. |
-| v0.4 | RF-14, ventana de ajustes, persistencia de configuración. |
+| v0.4 | RF-14 (la ventana de ajustes y la persistencia ya existen, ver RF-17). |
 | v1.0 | Instalador firmado, actualizaciones automáticas. |
 
 ## 8. Preguntas abiertas
@@ -187,3 +215,6 @@ quita (sube). La duración de la animación CSS (`--slide`) debe coincidir con `
 7. "Fijar panel abierto" en la bandeja lo deja abajo; desmarcarlo lo esconde. Salir desde la bandeja.
 8. Con música sonando, el Bongo Cat cambia de pata al ritmo; en pausa se queda quieto.
    `cargo run -p audio-beat --example listen` imprime los golpes en la terminal.
+9. Bandeja → "Ajustes…": se abre la ventana; con música, el punto destella y se ve el BPM. Mover
+   el desfase o la sensibilidad cambia el gato al momento. Cerrar y volver a abrir la app: los
+   ajustes siguen. "Restablecer" vuelve a los de fábrica. Cerrar la ventana solo la oculta.
