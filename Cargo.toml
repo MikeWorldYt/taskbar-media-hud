@@ -10,6 +10,9 @@ publish = false
 
 [workspace.dependencies]
 media-core = { path = "crates/media-core" }
+audio-beat = { path = "crates/audio-beat" }
+
+cpal = "0.15"
 
 tauri = { version = "2", features = ["tray-icon"] }
 tauri-build = { version = "2", features = [] }

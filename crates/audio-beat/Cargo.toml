@@ -1,0 +1,10 @@
+[package]
+name = "audio-beat"
+description = "Detecta golpes de ritmo en el audio que suena en el sistema (WASAPI loopback)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+cpal.workspace = true
