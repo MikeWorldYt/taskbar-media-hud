@@ -92,6 +92,12 @@ impl Worker {
             Command::TogglePlayPause => s.TryTogglePlayPauseAsync()?.get()?,
             Command::Next => s.TrySkipNextAsync()?.get()?,
             Command::Previous => s.TrySkipPreviousAsync()?.get()?,
+            Command::Seek { position_ms } => {
+                // La posición que pide Windows es absoluta (en ticks), como StartTime.
+                let start = s.GetTimelineProperties()?.StartTime()?.Duration;
+                let ticks = start + position_ms as i64 * TICKS_PER_MS;
+                s.TryChangePlaybackPositionAsync(ticks)?.get()?
+            }
             Command::CycleSource => unreachable!(),
         };
         Ok(())
@@ -122,11 +128,17 @@ impl Worker {
         let title = props.Title().map(|h| h.to_string()).unwrap_or_default();
         let artist = props.Artist().map(|h| h.to_string()).unwrap_or_default();
         let album = props.AlbumTitle().map(|h| h.to_string()).unwrap_or_default();
-        let playing = s
-            .GetPlaybackInfo()
-            .and_then(|i| i.PlaybackStatus())
-            .map(|st| st == PlaybackStatus::Playing)
+        let info = s.GetPlaybackInfo().ok();
+        let playing = info
+            .as_ref()
+            .and_then(|i| i.PlaybackStatus().ok())
+            .is_some_and(|st| st == PlaybackStatus::Playing);
+        let can_seek = info
+            .as_ref()
+            .and_then(|i| i.Controls().ok())
+            .and_then(|c| c.IsPlaybackPositionEnabled().ok())
             .unwrap_or(false);
+        let timeline = read_timeline(&s).unwrap_or_default();
 
         // La carátula solo se vuelve a leer cuando cambia la canción.
         let key = format!("{source:?}|{title}|{artist}");
@@ -143,10 +155,41 @@ impl Worker {
             playing,
             thumbnail: self.thumb.clone(),
             session_count,
+            position_ms: timeline.position_ms,
+            duration_ms: timeline.duration_ms,
+            updated_at_ms: timeline.updated_at_ms,
+            can_seek,
         })
     }
 }
 
 fn app_id(s: &Session) -> Option<String> {
     s.SourceAppUserModelId().ok().map(|h| h.to_string())
+}
+
+/// Un tick de WinRT son 100 ns.
+const TICKS_PER_MS: i64 = 10_000;
+/// Diferencia entre 1601-01-01 (época de `DateTime`) y 1970-01-01, en ticks.
+const UNIX_EPOCH_TICKS: i64 = 116_444_736_000_000_000;
+
+#[derive(Default)]
+struct Timeline {
+    position_ms: u64,
+    duration_ms: u64,
+    updated_at_ms: i64,
+}
+
+fn read_timeline(s: &Session) -> WinResult<Timeline> {
+    let t = s.GetTimelineProperties()?;
+    let start = t.StartTime()?.Duration;
+    let end = t.EndTime()?.Duration;
+    let position = t.Position()?.Duration;
+    let updated = t.LastUpdatedTime()?.UniversalTime;
+
+    let ms = |ticks: i64| (ticks.max(0) / TICKS_PER_MS) as u64;
+    Ok(Timeline {
+        position_ms: ms(position - start),
+        duration_ms: ms(end - start),
+        updated_at_ms: if updated > 0 { (updated - UNIX_EPOCH_TICKS) / TICKS_PER_MS } else { 0 },
+    })
 }

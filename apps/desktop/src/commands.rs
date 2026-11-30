@@ -31,3 +31,9 @@ pub fn previous_track(media: State<MediaHandle>) -> Result<(), String> {
 pub fn cycle_source(media: State<MediaHandle>) -> Result<(), String> {
     send(&media, Command::CycleSource)
 }
+
+/// Desde JS: `invoke("seek", { positionMs })`.
+#[tauri::command]
+pub fn seek(media: State<MediaHandle>, position_ms: u64) -> Result<(), String> {
+    send(&media, Command::Seek { position_ms })
+}

@@ -46,6 +46,10 @@ impl MediaHandle {
     pub fn cycle_source(&self) -> bool {
         self.send(Command::CycleSource)
     }
+
+    pub fn seek(&self, position_ms: u64) -> bool {
+        self.send(Command::Seek { position_ms })
+    }
 }
 
 /// Arranca el hilo de medios. `on_change` se llama (desde ese hilo) cada vez

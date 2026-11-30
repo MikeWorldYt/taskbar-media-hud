@@ -15,4 +15,15 @@ pub struct MediaState {
     pub thumbnail: Option<String>,
     /// Cuántas apps tienen una sesión de medios abierta.
     pub session_count: usize,
+
+    /// Posición en ms en el instante `updated_at_ms`. Algunas apps (los
+    /// navegadores) solo la actualizan al pausar o saltar: si `playing`, la UI
+    /// debe extrapolar `position_ms + (ahora - updated_at_ms)`.
+    pub position_ms: u64,
+    /// Duración de la pista en ms. 0 = desconocida (p. ej. un directo).
+    pub duration_ms: u64,
+    /// Momento de la última actualización de la posición, en ms Unix.
+    pub updated_at_ms: i64,
+    /// La app permite saltar a una posición.
+    pub can_seek: bool,
 }
