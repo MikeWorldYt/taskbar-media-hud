@@ -22,8 +22,14 @@ fn main() {
             reveal::make_non_activating(&main);
             main.show()?;
 
+            // El gato: escucha el audio solo mientras el panel está abierto.
+            let handle = app.handle().clone();
+            let beat = audio_beat::spawn(move |strength| {
+                let _ = handle.emit(events::BEAT, strength);
+            });
+
             let reveal = reveal::Reveal::default();
-            reveal::spawn(main, reveal.clone());
+            reveal::spawn(main, reveal.clone(), move |open| beat.set_active(open));
             tray::build(app, reveal)?;
             Ok(())
         })

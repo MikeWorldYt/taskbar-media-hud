@@ -110,10 +110,14 @@ pub fn make_non_activating(win: &WebviewWindow) {
     }
 }
 
-pub fn spawn(win: WebviewWindow, reveal: Reveal) {
+/// `on_toggle` se llama cada vez que el panel se abre (`true`) o se cierra (`false`).
+pub fn spawn<F>(win: WebviewWindow, reveal: Reveal, on_toggle: F)
+where
+    F: Fn(bool) + Send + 'static,
+{
     std::thread::Builder::new()
         .name("reveal".into())
-        .spawn(move || run(win, reveal))
+        .spawn(move || run(win, reveal, on_toggle))
         .expect("no se pudo crear el hilo reveal");
 }
 
@@ -126,7 +130,7 @@ fn mouse_down() -> bool {
     unsafe { GetAsyncKeyState(VK_LBUTTON.0 as i32) < 0 }
 }
 
-fn run(win: WebviewWindow, reveal: Reveal) {
+fn run(win: WebviewWindow, reveal: Reveal, on_toggle: impl Fn(bool)) {
     let Some(mut geo) = Geometry::read(&win) else {
         eprintln!("reveal: no se pudo leer el monitor");
         return;
@@ -164,6 +168,7 @@ fn run(win: WebviewWindow, reveal: Reveal) {
                     open = false;
                     away = Duration::ZERO;
                     let _ = win.emit(events::PANEL, false);
+                    on_toggle(false);
                     park_at = Some(Instant::now() + ANIM);
                 }
             }
@@ -177,6 +182,7 @@ fn run(win: WebviewWindow, reveal: Reveal) {
                     park_at = None;
                     let _ = win.set_position(geo.shown());
                     let _ = win.emit(events::PANEL, true);
+                    on_toggle(true);
                 }
             } else {
                 dwell = Duration::ZERO;
