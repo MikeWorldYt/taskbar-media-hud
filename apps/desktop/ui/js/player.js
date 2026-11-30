@@ -2,6 +2,7 @@
 import { media, panel } from "./api.js";
 import { sourceName } from "./sources.js";
 import { mountTimeline } from "./timeline.js";
+import { mountCat } from "./cat.js";
 
 /** @param {HTMLElement} root */
 export function mountPlayer(root) {
@@ -18,6 +19,7 @@ export function mountPlayer(root) {
     iconPause: el("#icon-pause"),
   };
   const timeline = mountTimeline(el("#timeline"), () => root.classList.contains("open"));
+  mountCat(el("#cat"), () => root.classList.contains("playing"));
 
   el("#play").addEventListener("click", media.togglePlayPause);
   el("#next").addEventListener("click", media.next);

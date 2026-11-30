@@ -19,6 +19,11 @@ export const media = {
   onState: (fn) => listen("media-state", (e) => fn(e.payload)),
 };
 
+export const audio = {
+  /** @param {(strength: number) => void} fn  fuerza del golpe, 0–1 */
+  onBeat: (fn) => listen("beat", (e) => fn(e.payload)),
+};
+
 export const panel = {
   /** @param {(open: boolean) => void} fn */
   onToggle: (fn) => listen("panel", (e) => fn(e.payload)),
