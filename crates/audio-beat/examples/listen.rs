@@ -8,7 +8,8 @@ fn main() {
     let seconds: u64 = std::env::args().nth(1).and_then(|s| s.parse().ok()).unwrap_or(15);
     let start = Instant::now();
     let mut last: Option<f32> = None;
-    let beat = audio_beat::spawn(move |confidence| {
+    let beat = audio_beat::spawn(Default::default(), move |b| {
+        let confidence = b.confidence;
         let t = start.elapsed().as_secs_f32();
         let (gap, bpm) = match last {
             Some(prev) => (t - prev, 60.0 / (t - prev)),

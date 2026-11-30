@@ -5,12 +5,15 @@
 //! ([`BeatHandle::set_active`]), así que en reposo no gasta CPU.
 //!
 //! ```ignore
-//! let beat = audio_beat::spawn(|strength| println!("¡pum! {strength:.2}"));
+//! let beat = audio_beat::spawn(Default::default(), |b| println!("¡pum! {:.0} bpm", b.bpm));
 //! beat.set_active(true);
 //! ```
 
 mod onset;
 mod tempo;
+mod tuning;
+
+pub use tuning::{Beat, Tuning};
 
 use std::error::Error;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -29,40 +32,54 @@ const TICK: Duration = Duration::from_millis(250);
 const DEVICE_CHECK_TICKS: u32 = 8;
 const RETRY: Duration = Duration::from_secs(3);
 
-type Callback = Arc<Mutex<dyn FnMut(f32) + Send>>;
+type Callback = Arc<Mutex<dyn FnMut(Beat) + Send>>;
+type SharedTuning = Arc<Mutex<Tuning>>;
 
 /// Manejador para encender o apagar la escucha. Barato de clonar.
 #[derive(Clone)]
 pub struct BeatHandle {
     active: Arc<AtomicBool>,
+    tuning: SharedTuning,
 }
 
 impl BeatHandle {
     pub fn set_active(&self, active: bool) {
         self.active.store(active, Ordering::Relaxed);
     }
+
+    /// Cambia los ajustes del tempo; se aplican en el siguiente trozo de audio.
+    pub fn set_tuning(&self, tuning: Tuning) {
+        if let Ok(mut t) = self.tuning.lock() {
+            *t = tuning.sanitized();
+        }
+    }
+
+    pub fn tuning(&self) -> Tuning {
+        self.tuning.lock().map(|t| *t).unwrap_or_default()
+    }
 }
 
-/// Arranca la escucha (apagada al principio). `on_beat` recibe la fuerza del
-/// golpe, de 0 a 1, y se llama desde el hilo de audio: debe ser rápido.
-pub fn spawn<F>(on_beat: F) -> BeatHandle
+/// Arranca la escucha (apagada al principio). `on_beat` se llama en cada pulso
+/// desde el hilo de audio: debe ser rápido.
+pub fn spawn<F>(tuning: Tuning, on_beat: F) -> BeatHandle
 where
-    F: FnMut(f32) + Send + 'static,
+    F: FnMut(Beat) + Send + 'static,
 {
     let active = Arc::new(AtomicBool::new(false));
+    let tuning: SharedTuning = Arc::new(Mutex::new(tuning.sanitized()));
     let callback: Callback = Arc::new(Mutex::new(on_beat));
-    let flag = active.clone();
+    let (flag, shared) = (active.clone(), tuning.clone());
     thread::Builder::new()
         .name("audio-beat".into())
-        .spawn(move || supervise(flag, callback))
+        .spawn(move || supervise(flag, shared, callback))
         .expect("no se pudo crear el hilo audio-beat");
-    BeatHandle { active }
+    BeatHandle { active, tuning }
 }
 
 /// Mantiene abierta la captura y la rehace si falla o cambia la salida de audio.
-fn supervise(active: Arc<AtomicBool>, callback: Callback) {
+fn supervise(active: Arc<AtomicBool>, tuning: SharedTuning, callback: Callback) {
     loop {
-        let capture = match Capture::open(callback.clone()) {
+        let capture = match Capture::open(callback.clone(), tuning.clone()) {
             Ok(c) => c,
             Err(e) => {
                 eprintln!("audio-beat: no se pudo abrir la captura: {e}");
@@ -108,7 +125,7 @@ struct Capture {
 }
 
 impl Capture {
-    fn open(callback: Callback) -> Result<Self, Box<dyn Error>> {
+    fn open(callback: Callback, tuning: SharedTuning) -> Result<Self, Box<dyn Error>> {
         let device = cpal::default_host()
             .default_output_device()
             .ok_or("no hay salida de audio")?;
@@ -120,9 +137,9 @@ impl Capture {
 
         // En WASAPI, abrir una entrada sobre un dispositivo de *salida* es una captura loopback.
         let stream = match format {
-            SampleFormat::F32 => build::<f32>(&device, &config, callback, failed.clone())?,
-            SampleFormat::I16 => build::<i16>(&device, &config, callback, failed.clone())?,
-            SampleFormat::U16 => build::<u16>(&device, &config, callback, failed.clone())?,
+            SampleFormat::F32 => build::<f32>(&device, &config, callback.clone(), tuning.clone(), failed.clone())?,
+            SampleFormat::I16 => build::<i16>(&device, &config, callback.clone(), tuning.clone(), failed.clone())?,
+            SampleFormat::U16 => build::<u16>(&device, &config, callback.clone(), tuning.clone(), failed.clone())?,
             other => return Err(format!("formato de audio no soportado: {other:?}").into()),
         };
 
@@ -134,20 +151,21 @@ fn build<T>(
     device: &cpal::Device,
     config: &cpal::StreamConfig,
     callback: Callback,
+    tuning: SharedTuning,
     failed: Arc<AtomicBool>,
 ) -> Result<cpal::Stream, cpal::BuildStreamError>
 where
     T: SizedSample,
     f32: FromSample<T>,
 {
-    let mut tracker = BeatTracker::new(config.sample_rate.0 as f32, config.channels as usize);
+    let mut tracker = BeatTracker::new(config.sample_rate.0 as f32, config.channels as usize, tuning);
     device.build_input_stream(
         config,
         move |data: &[T], _: &cpal::InputCallbackInfo| {
             let samples = data.iter().map(|s| f32::from_sample_(*s));
-            if let Some(strength) = tracker.push(samples) {
+            if let Some(beat) = tracker.push(samples) {
                 if let Ok(mut f) = callback.lock() {
-                    f(strength);
+                    f(beat);
                 }
             }
         },

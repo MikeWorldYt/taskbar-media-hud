@@ -2,11 +2,11 @@
 //!
 //! 1. Guarda los últimos `WINDOW_SECS` de onsets (un valor cada 10 ms).
 //! 2. Cada `REESTIMATE_SECS` calcula la autocorrelación y elige el periodo
-//!    (entre `MIN_BPM` y `MAX_BPM`) que más se repite, también en sus múltiplos
+//!    (dentro del rango de `Tuning`) que más se repite, también en sus múltiplos
 //!    (así no se engancha a 2/3 o 3/4 del tempo), con preferencia suave por
-//!    tempos cercanos a `PRIOR_BPM` para no confundir 75 con 150 bpm.
+//!    tempos cercanos al preferido para no confundir 75 con 150 bpm.
 //! 3. Busca la fase: el desfase que mejor cae sobre los picos de onset.
-//! 4. Un reloj emite un pulso en cada periodo previsto, adelantado `LEAD_SECS`
+//! 4. Un reloj emite un pulso en cada periodo previsto, adelantado `Tuning::offset_ms`
 //!    para compensar lo que tarda el aviso en llegar a la pantalla. Cada
 //!    estimación corrige el reloj suavemente (o de golpe si cambió la canción).
 //!
@@ -15,24 +15,20 @@
 
 use std::collections::VecDeque;
 
+use std::sync::{Arc, Mutex};
+
 use crate::onset::{OnsetEnvelope, BLOCK_SECS};
+use crate::{Beat, Tuning};
 
 const WINDOW_SECS: f64 = 6.0;
 const MIN_HISTORY_SECS: f64 = 3.0;
 const REESTIMATE_SECS: f64 = 0.25;
-const MIN_BPM: f64 = 70.0;
-const MAX_BPM: f64 = 180.0;
-const PRIOR_BPM: f64 = 120.0;
-/// Anchura de la preferencia por `PRIOR_BPM`, en octavas.
+/// Anchura de la preferencia por el tempo preferido, en octavas.
 const PRIOR_OCTAVES: f64 = 1.0;
 /// Múltiplos del periodo que se puntúan al elegir el tempo.
 const HARMONICS: usize = 4;
-/// Autocorrelación normalizada mínima para fiarse del tempo.
-const MIN_CONFIDENCE: f64 = 0.2;
 /// Tiempo que se mantiene el último tempo cuando las estimaciones no son fiables.
 const HOLD_SECS: f64 = 2.0;
-/// Adelanto del pulso para compensar el camino hasta la pantalla.
-const LEAD_SECS: f64 = 0.04;
 /// Si la fase prevista y la medida difieren más que esto (fracción del periodo), se salta.
 const SNAP_FRACTION: f64 = 0.25;
 /// Cuánto se corrige la fase en cada estimación cuando la diferencia es pequeña.
@@ -64,10 +60,13 @@ pub struct BeatTracker {
     /// Bloques seguidos sin una estimación fiable.
     unsure_blocks: u32,
     clock: Option<Clock>,
+    shared: Arc<Mutex<Tuning>>,
+    tuning: Tuning,
 }
 
 impl BeatTracker {
-    pub fn new(sample_rate: f32, channels: usize) -> Self {
+    pub fn new(sample_rate: f32, channels: usize, shared: Arc<Mutex<Tuning>>) -> Self {
+        let tuning = shared.lock().map(|t| *t).unwrap_or_default();
         let window = blocks(WINDOW_SECS) as usize;
         Self {
             onsets: OnsetEnvelope::new(sample_rate, channels),
@@ -78,20 +77,25 @@ impl BeatTracker {
             since_estimate: 0,
             unsure_blocks: 0,
             clock: None,
+            shared,
+            tuning,
         }
     }
 
-    /// Procesa muestras intercaladas. Devuelve la confianza (0–1) si en este
-    /// trozo tocaba un pulso.
-    pub fn push(&mut self, samples: impl Iterator<Item = f32>) -> Option<f32> {
+    /// Procesa muestras intercaladas. Devuelve el pulso si en este trozo tocaba uno.
+    pub fn push(&mut self, samples: impl Iterator<Item = f32>) -> Option<Beat> {
+        if let Ok(t) = self.shared.try_lock() {
+            self.tuning = *t;
+        }
         let scratch = &mut self.scratch;
         self.onsets.push(samples, |o| scratch.push(o));
 
         let mut beat = None;
         let onsets = std::mem::take(&mut self.scratch);
         for &o in &onsets {
-            if let Some(c) = self.on_block(o) {
-                beat = Some(c);
+            if let Some(confidence) = self.on_block(o) {
+                let bpm = self.clock.as_ref().map_or(0.0, |c| 60.0 / (c.period * BLOCK_SECS));
+                beat = Some(Beat { confidence, bpm: bpm as f32 });
             }
         }
         self.scratch = onsets;
@@ -128,7 +132,7 @@ impl BeatTracker {
 
     fn tick(&mut self) -> Option<f32> {
         let now = self.now();
-        let lead = blocks(LEAD_SECS);
+        let lead = blocks(self.tuning.offset_ms as f64 / 1000.0);
         let clock = self.clock.as_mut()?;
         if now + lead < clock.next {
             return None;
@@ -208,8 +212,8 @@ impl BeatTracker {
             return None;
         }
 
-        let min_lag = blocks(60.0 / MAX_BPM).floor() as usize;
-        let max_lag = blocks(60.0 / MIN_BPM).ceil() as usize;
+        let min_lag = blocks(60.0 / self.tuning.max_bpm as f64).floor() as usize;
+        let max_lag = blocks(60.0 / self.tuning.min_bpm as f64).ceil() as usize;
         let acf = |lag: usize| -> f64 {
             let s: f64 = (lag..n).map(|t| x[t] * x[t - lag]).sum();
             s / r0 * n as f64 / (n - lag) as f64
@@ -221,7 +225,7 @@ impl BeatTracker {
 
         let prior = |lag: usize| {
             let bpm = 60.0 / (lag as f64 * BLOCK_SECS);
-            let oct = (bpm / PRIOR_BPM).log2() / PRIOR_OCTAVES;
+            let oct = (bpm / self.tuning.preferred_bpm as f64).log2() / PRIOR_OCTAVES;
             (-0.5 * oct * oct).exp()
         };
         // El tempo verdadero se repite en 2×, 3× y 4× su periodo; uno falso (p. ej.
@@ -245,7 +249,7 @@ impl BeatTracker {
             .max_by(|&a, &b| (comb(a) * prior(a)).total_cmp(&(comb(b) * prior(b))))?;
 
         let confidence = at(best);
-        if confidence < MIN_CONFIDENCE {
+        if confidence < self.tuning.min_confidence as f64 {
             return None;
         }
 
@@ -313,7 +317,7 @@ mod tests {
 
     /// Instantes (en s) de los pulsos emitidos.
     fn beats(samples: &[f32]) -> (Vec<f64>, BeatTracker) {
-        let mut t = BeatTracker::new(RATE, 2);
+        let mut t = BeatTracker::new(RATE, 2, Default::default());
         let times = samples
             .chunks(CHUNK)
             .enumerate()
