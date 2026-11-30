@@ -1,0 +1,106 @@
+# Taskbar Media HUD
+
+A tiny hidden media panel for Windows that drops down from the top of your screen to control whatever is playing.
+
+> Version 0.0.1 · Windows 10 (1809+) and Windows 11
+
+## Features
+
+- **Hidden until you need it.** Rest the cursor on the top-centre edge of the screen and the panel slides down. Move away and it slides back up, fully off-screen, so it never blocks clicks.
+- **Works with any player.** Uses the Windows Global System Media Transport Controls (GSMTC), so it controls Spotify, YouTube Music (or anything in Chrome, Edge, Firefox, Brave, Opera), Media Player, VLC and any other app that shows up in the Windows media flyout.
+- **Now playing at a glance.** Title, artist and the cover art as a spinning disc that stops when you pause.
+- **Wavy progress line.** It ripples while music plays and goes flat on pause. Click anywhere on it to seek, if the app supports it.
+- **Multiple sources.** A badge shows how many apps are playing. Click the app name to cycle between them.
+- **Doesn't steal focus.** Clicking the panel never takes focus away from the window you are typing in.
+- **Bongo Cat.** A cat in the corner taps along to the detected tempo of your system audio. It listens through WASAPI loopback (what your speakers play), never the microphone, and only while the panel is open.
+- **Tray menu.** Settings for the beat tracker and the character, plus a pin option to keep the panel open.
+
+## Installation
+
+1. Download `Taskbar.Media.HUD_0.0.1_x64-setup.exe` from the [Releases page](https://github.com/MikeWorldYt/taskbar-media-hud/releases).
+2. Run it.
+
+The installer is not code-signed yet, so Windows SmartScreen may show a warning. Click **More info**, then **Run anyway**.
+
+The app needs Microsoft WebView2. It comes preinstalled on current versions of Windows 10 and 11; if it is missing, the installer downloads it for you.
+
+To uninstall, go to **Settings › Apps**, find Taskbar Media HUD and choose **Uninstall**.
+
+## Usage
+
+- **Open the panel:** move the cursor to the top edge of the screen, in the middle, and rest it there for a moment. It won't open while you drag windows or reach for browser tabs.
+- **Controls:** previous · play/pause · next.
+- **Seek:** click on the progress line.
+- **Switch source:** click the app name above the title.
+
+Right-click the tray icon for these options (the UI is in Spanish for now):
+
+| Tray item | What it does |
+|---|---|
+| **Ajustes…** | Opens the settings window: tune the beat tracker (offset, sensitivity, BPM range, preferred BPM) and pick a character. Bongo Cat is the default; more characters are planned. |
+| **Fijar panel abierto** | Keeps the panel pinned open. Untick it to hide it again. |
+| **Salir** | Quits the app. |
+
+## Building from source
+
+Requirements:
+
+- Windows 10 (1809+) or 11
+- [Rust](https://rustup.rs/) stable
+- [fnm](https://github.com/Schniz/fnm) with Node 24 (only used for the Tauri CLI; the UI has no npm dependencies)
+
+From the repository root:
+
+```powershell
+# First time only: installs the Tauri CLI
+fnm exec --using=24 -- npm install
+
+# Run in development mode (reloads on save)
+fnm exec --using=24 -- npm run dev
+
+# Build the NSIS installer
+fnm exec --using=24 -- npm run build
+```
+
+The installer ends up in `target/release/bundle/nsis/`. If `fnm env` is loaded in your PowerShell profile, plain `npm run dev` works too.
+
+Other useful commands:
+
+```powershell
+cargo test --workspace                      # run the tests
+cargo run -p audio-beat --example listen    # print detected beats from live system audio
+```
+
+## Project structure
+
+```
+.
+├── crates/
+│   ├── media-core/    GSMTC: playback state and commands (no UI dependencies)
+│   └── audio-beat/    WASAPI loopback capture and beat/tempo detection
+├── apps/
+│   └── desktop/       Tauri v2 app: window, tray, hidden-panel logic
+│       └── ui/        plain HTML, CSS and JS (ES modules, no bundler)
+└── spec/spec.md       specification and roadmap (Spanish)
+```
+
+`media-core` and `audio-beat` don't depend on Tauri, so they can be reused by other front ends such as a CLI.
+
+## Roadmap
+
+- Native GSMTC events instead of polling, single instance, no pop-up over full-screen apps
+- Configurable trigger zone and monitor, launch at startup
+- Global keyboard shortcuts and a compact (buttons only) mode
+- Themes, opacity and size settings
+- More characters
+- Signed installer and automatic updates
+
+See [spec/spec.md](spec/spec.md) for details.
+
+## Credits
+
+Bongo Cat is a meme created by [@StrayRogue](https://twitter.com/StrayRogue) and [@DitzyFlama](https://twitter.com/DitzyFlama) (2018). The animation frames are used with credit. This project is not affiliated with or endorsed by them.
+
+## License
+
+[MIT](LICENSE)
