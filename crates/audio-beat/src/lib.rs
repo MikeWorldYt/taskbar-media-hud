@@ -9,7 +9,8 @@
 //! beat.set_active(true);
 //! ```
 
-mod detector;
+mod onset;
+mod tempo;
 
 use std::error::Error;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -20,7 +21,7 @@ use std::time::Duration;
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use cpal::{FromSample, SampleFormat, SizedSample};
 
-use detector::Detector;
+use tempo::BeatTracker;
 
 /// Cada cuánto el hilo supervisor revisa el estado.
 const TICK: Duration = Duration::from_millis(250);
@@ -139,12 +140,12 @@ where
     T: SizedSample,
     f32: FromSample<T>,
 {
-    let mut detector = Detector::new(config.sample_rate.0 as f32, config.channels as usize);
+    let mut tracker = BeatTracker::new(config.sample_rate.0 as f32, config.channels as usize);
     device.build_input_stream(
         config,
         move |data: &[T], _: &cpal::InputCallbackInfo| {
             let samples = data.iter().map(|s| f32::from_sample_(*s));
-            if let Some(strength) = detector.push(samples) {
+            if let Some(strength) = tracker.push(samples) {
                 if let Ok(mut f) = callback.lock() {
                     f(strength);
                 }
