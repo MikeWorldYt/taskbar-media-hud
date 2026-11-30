@@ -11,7 +11,15 @@ export const media = {
   next: () => call("next_track"),
   previous: () => call("previous_track"),
   cycleSource: () => call("cycle_source"),
+  /** @param {number} positionMs */
+  seek: (positionMs) =>
+    invoke("seek", { positionMs }).catch((e) => console.error("seek", e)),
 
   /** @param {(state: import("./types.js").MediaState) => void} fn */
   onState: (fn) => listen("media-state", (e) => fn(e.payload)),
+};
+
+export const panel = {
+  /** @param {(open: boolean) => void} fn */
+  onToggle: (fn) => listen("panel", (e) => fn(e.payload)),
 };

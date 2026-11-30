@@ -9,6 +9,10 @@
  * @property {boolean} playing
  * @property {string | null} thumbnail  data URL
  * @property {number} sessionCount
+ * @property {number} positionMs   posición en el instante updatedAtMs
+ * @property {number} durationMs   0 = desconocida
+ * @property {number} updatedAtMs  ms Unix
+ * @property {boolean} canSeek
  */
 
 export {};

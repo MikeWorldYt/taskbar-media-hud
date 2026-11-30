@@ -1,9 +1,11 @@
 :root {
-  --bg: rgba(28, 28, 30, 0.88);
+  --bg: rgba(22, 22, 26, 0.78);
   --fg: #f2f2f7;
   --muted: #a1a1aa;
   --hover: rgba(255, 255, 255, 0.1);
   --accent: #1db954;
+  --radius: 26px;
+  --slide: 260ms; /* mantener igual que ANIM en src/reveal.rs */
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -20,15 +22,100 @@ html, body {
   user-select: none;
 }
 
-.bar {
-  height: 100%;
+/* ── Panel: pegado al borde superior, baja al abrir ─────────────── */
+
+.panel {
+  position: relative;
+  margin: 0 14px;
+  height: calc(100% - 18px); /* deja sitio a la sombra */
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 4px 6px;
+  gap: 16px;
+  padding: 14px 18px 14px 14px;
+  overflow: hidden;
   background: var(--bg);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-top: 0;
+  border-radius: 0 0 var(--radius) var(--radius);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.45);
+
+  transform: translateY(-110%);
+  transition: transform var(--slide) cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.panel.open { transform: translateY(0); }
+
+/* Color ambiente sacado de la carátula. */
+.backdrop {
+  position: absolute;
+  inset: -40px;
+  background-size: cover;
+  background-position: center;
+  filter: blur(40px) saturate(1.4);
+  opacity: 0.35;
+  pointer-events: none;
+  transition: opacity 400ms;
+}
+.panel.idle .backdrop { opacity: 0; }
+
+/* ── Carátula como disco ─────────────────────────────────────────── */
+
+.disc {
+  position: relative;
+  width: 124px;
+  height: 124px;
+  flex: none;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #111;
+  display: grid;
+  place-items: center;
+  box-shadow:
+    0 10px 22px rgba(0, 0, 0, 0.7),
+    0 3px 6px rgba(0, 0, 0, 0.55),
+    inset 0 0 0 3px rgba(0, 0, 0, 0.55);
+}
+.disc img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: spin 16s linear infinite;
+  animation-play-state: paused;
+}
+.panel.playing.open .disc img { animation-play-state: running; }
+.disc img:not([src]) { display: none; }
+.disc img[src] + .disc-empty { display: none; }
+.disc-empty { width: 44px; height: 44px; fill: var(--muted); opacity: 0.6; }
+
+/* Reflejo y borde: no giran, como la luz sobre un disco de verdad. */
+.disc::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  pointer-events: none;
+  background:
+    conic-gradient(
+      from 30deg,
+      transparent 0deg,
+      rgba(255, 255, 255, 0.16) 30deg,
+      transparent 70deg,
+      transparent 180deg,
+      rgba(255, 255, 255, 0.1) 210deg,
+      transparent 250deg
+    );
+  box-shadow: inset 0 0 0 3px rgba(0, 0, 0, 0.55), inset 0 0 18px rgba(0, 0, 0, 0.45);
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── Texto y controles ───────────────────────────────────────────── */
+
+.body {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 button {
@@ -36,55 +123,137 @@ button {
   background: transparent;
   color: inherit;
   cursor: pointer;
-  border-radius: 8px;
   display: grid;
   place-items: center;
 }
-button:hover { background: var(--hover); }
 
 .source {
-  position: relative;
-  width: 38px;
-  height: 38px;
-  flex: none;
-  padding: 0;
-  overflow: hidden;
-  background: rgba(255, 255, 255, 0.06);
+  align-self: flex-start;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px;
+  margin: 0 0 4px -8px;
+  border-radius: 999px;
+  font-size: 11px;
+  color: var(--muted);
 }
-.source img { width: 100%; height: 100%; object-fit: cover; }
-.source img:not([src]) { display: none; }
+.source:hover { background: var(--hover); color: var(--fg); }
 
 .badge {
-  position: absolute;
-  right: 1px;
-  bottom: 1px;
-  min-width: 14px;
-  padding: 0 3px;
-  font-size: 9px;
-  line-height: 14px;
-  border-radius: 7px;
+  min-width: 15px;
+  padding: 0 4px;
+  font-size: 10px;
+  line-height: 15px;
+  border-radius: 8px;
   background: var(--accent);
   color: #000;
   font-weight: 600;
+  text-align: center;
 }
 .badge:empty { display: none; }
 
-.info {
-  flex: 1;
-  min-width: 0;
-  line-height: 1.2;
-}
 .title, .artist {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.title { font-size: 13px; font-weight: 600; }
-.artist { font-size: 11px; color: var(--muted); }
+.title { font-size: 15px; font-weight: 600; line-height: 1.25; }
+.artist { font-size: 12px; color: var(--muted); margin-top: 1px; min-height: 15px; }
 
-.controls { display: flex; gap: 2px; flex: none; }
-.controls button { width: 30px; height: 30px; }
+/* ── Línea de reproducción ───────────────────────────────────────── */
+
+.timeline {
+  --p: 0%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+.time {
+  flex: none;
+  min-width: 30px;
+  font-size: 11px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.time:last-child { text-align: right; }
+
+.track {
+  position: relative;
+  flex: 1;
+  height: 16px;
+}
+.timeline.seekable .track { cursor: pointer; }
+
+/* Solo lo que falta por sonar: empieza tras el marcador, así no asoma bajo la onda. */
+.track .rest {
+  position: absolute;
+  left: min(calc(var(--p) + 6px), 100%);
+  right: 0;
+  top: calc(50% - 1.5px);
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.2);
+}
+
+/* Parte reproducida: ondulada mientras suena, recta en pausa. */
+.track .played {
+  position: absolute;
+  left: 0;
+  top: calc(50% - 1.5px);
+  height: 3px;
+  width: var(--p);
+  border-radius: 2px;
+  background: var(--fg);
+}
+.panel.playing .track .played {
+  top: 0;
+  height: 100%;
+  border-radius: 0;
+  --wave: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='20' height='16'><path d='M0 8 Q5 3 10 8 T20 8' fill='none' stroke='black' stroke-width='2.6'/></svg>");
+  -webkit-mask: var(--wave) 0 0 / 20px 16px repeat-x;
+  mask: var(--wave) 0 0 / 20px 16px repeat-x;
+  animation: wave 1.1s linear infinite;
+}
+@keyframes wave {
+  to { -webkit-mask-position: 20px 0; mask-position: 20px 0; }
+}
+
+.track .thumb {
+  position: absolute;
+  left: var(--p);
+  top: 1px;
+  width: 4px;
+  height: 14px;
+  border-radius: 2px;
+  background: var(--fg);
+  transform: translateX(-50%);
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+}
+.controls button {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  transition: background 120ms, transform 80ms;
+}
+.controls button:hover { background: var(--hover); }
+.controls button:active { transform: scale(0.92); }
 .controls svg { width: 18px; height: 18px; fill: currentColor; }
+
+.controls .play {
+  width: 40px;
+  height: 40px;
+  background: var(--fg);
+  color: #111;
+}
+.controls .play:hover { background: #fff; }
 .controls .play svg { width: 22px; height: 22px; }
 
-.bar.idle .controls { opacity: 0.4; pointer-events: none; }
+.panel.idle .controls { opacity: 0.35; pointer-events: none; }

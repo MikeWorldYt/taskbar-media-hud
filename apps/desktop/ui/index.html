@@ -6,30 +6,47 @@
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
-  <div class="bar" data-tauri-drag-region>
-    <button id="source" class="source" title="Cambiar de fuente">
+  <section id="panel" class="panel idle">
+    <div id="backdrop" class="backdrop"></div>
+
+    <div class="disc">
       <img id="cover" alt="" />
-      <span id="badge" class="badge"></span>
-    </button>
-
-    <div class="info" data-tauri-drag-region>
-      <div id="title" class="title" data-tauri-drag-region>Nada sonando</div>
-      <div id="artist" class="artist" data-tauri-drag-region></div>
+      <svg class="disc-empty" viewBox="0 0 24 24"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3z"/></svg>
     </div>
 
-    <div class="controls">
-      <button id="prev" title="Anterior">
-        <svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zM9.5 12 18 6v12z"/></svg>
+    <div class="body">
+      <button id="source" class="source">
+        <span id="source-name">Sin fuentes</span>
+        <span id="badge" class="badge"></span>
       </button>
-      <button id="play" class="play" title="Reproducir / pausar">
-        <svg id="icon-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
-        <svg id="icon-pause" viewBox="0 0 24 24" hidden><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
-      </button>
-      <button id="next" title="Siguiente">
-        <svg viewBox="0 0 24 24"><path d="M16 6h2v12h-2zM6 6l8.5 6L6 18z"/></svg>
-      </button>
+
+      <div id="title" class="title">Nada sonando</div>
+      <div id="artist" class="artist"></div>
+
+      <div id="timeline" class="timeline" hidden>
+        <span id="elapsed" class="time">0:00</span>
+        <div id="track" class="track">
+          <div class="rest"></div>
+          <div class="played"></div>
+          <div class="thumb"></div>
+        </div>
+        <span id="total" class="time">0:00</span>
+      </div>
+
+      <div class="controls">
+        <button id="prev" title="Anterior">
+          <svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zM9.5 12 18 6v12z"/></svg>
+        </button>
+        <button id="play" class="play" title="Reproducir / pausar">
+          <svg id="icon-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+          <svg id="icon-pause" viewBox="0 0 24 24" hidden><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
+        </button>
+        <button id="next" title="Siguiente">
+          <svg viewBox="0 0 24 24"><path d="M16 6h2v12h-2zM6 6l8.5 6L6 18z"/></svg>
+        </button>
+      </div>
     </div>
-  </div>
+  </section>
 
   <script type="module" src="js/main.js"></script>
 </body>

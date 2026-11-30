@@ -1,3 +1,3 @@
 import { mountPlayer } from "./player.js";
 
-mountPlayer(document.querySelector(".bar"));
+mountPlayer(document.getElementById("panel"));
