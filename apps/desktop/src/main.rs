@@ -3,6 +3,7 @@
 
 mod commands;
 mod events;
+mod reveal;
 mod tray;
 mod window;
 
@@ -18,10 +19,12 @@ fn main() {
             app.manage(media);
 
             let main = window::main(app.handle())?;
-            window::dock_above_taskbar(&main)?;
+            reveal::make_non_activating(&main);
             main.show()?;
 
-            tray::build(app)?;
+            let reveal = reveal::Reveal::default();
+            reveal::spawn(main, reveal.clone());
+            tray::build(app, reveal)?;
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -29,6 +32,7 @@ fn main() {
             commands::next_track,
             commands::previous_track,
             commands::cycle_source,
+            commands::seek,
         ])
         .run(tauri::generate_context!())
         .expect("error al iniciar win-reprod");

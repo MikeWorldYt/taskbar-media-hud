@@ -12,8 +12,10 @@
       {
         "label": "main",
         "title": "win-reprod",
-        "width": 380,
-        "height": 48,
+        "width": 500,
+        "height": 186,
+        "x": 0,
+        "y": -2000,
         "decorations": false,
         "transparent": true,
         "alwaysOnTop": true,

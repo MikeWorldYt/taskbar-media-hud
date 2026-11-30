@@ -3,3 +3,6 @@
 
 /// Payload: `media_core::MediaState`.
 pub const MEDIA_STATE: &str = "media-state";
+
+/// Payload: `bool`. `true` = el panel debe bajar, `false` = debe subir.
+pub const PANEL: &str = "panel";
