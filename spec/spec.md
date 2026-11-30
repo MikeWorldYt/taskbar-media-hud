@@ -43,6 +43,7 @@ visible junto a la taskbar, sin cambiar de ventana ni de pestaña.
 | RF-10 | Arrancar con Windows (opcional, desde la bandeja). | v0.2 |
 | RF-11 | Línea de reproducción con tiempo transcurrido y total: ondulada y animada mientras suena, recta en pausa. Clic en la línea salta a esa posición si la app lo permite. Se oculta si la duración es desconocida. | v0.1 |
 | RF-15 | Letras de canciones: descartado (no aporta para este uso). | — |
+| RF-16 | El Bongo Cat asoma en la esquina inferior derecha y cambia de pata en cada golpe del audio del sistema. En pausa se queda quieto y algo apagado. Fotogramas en `ui/img/bongo-*.png`. | v0.1 |
 | RF-12 | Atajos de teclado globales configurables. | v0.3 |
 | RF-13 | Modo compacto (solo botones). | v0.3 |
 | RF-14 | Ajustes: tema, opacidad, tamaño. | v0.4 |
@@ -74,6 +75,11 @@ visible junto a la taskbar, sin cambiar de ventana ni de pestaña.
 │  hilo "media-worker"                     │          │
 │    SessionManager (GSMTC) ── callback ───┘          │
 └─────────────────────────────────────────────────────┘
+
+┌──────────── crates/audio-beat ──────────────────────┐
+│  captura loopback WASAPI (cpal) → Detector → "beat" │
+│  activa solo mientras el panel está abierto         │
+└─────────────────────────────────────────────────────┘
 ```
 
 - `media-core` tiene un único hilo dueño del `SessionManager`. Recibe órdenes por un canal y,
@@ -87,6 +93,13 @@ visible junto a la taskbar, sin cambiar de ventana ni de pestaña.
   la ventana de la pantalla.
 - Al arrancar, la ventana se deja 600 ms en su sitio (invisible) antes de sacarla: si nace fuera
   de la pantalla, WebView2 no la pinta.
+- `audio-beat` captura lo que suena por la salida por defecto (loopback, sin micrófono), lo pasa a
+  mono, filtra graves (~150 Hz) y mide la energía en bloques de 20 ms. Hay golpe si la energía
+  sube, supera 1,5 × la media del último segundo y han pasado ≥ 120 ms desde el anterior. Se
+  reabre solo si falla o cambia la salida (auriculares). `reveal.rs` la enciende al abrir el panel
+  y la apaga al cerrarlo.
+- El gato reacciona a todo el audio del sistema, no solo a la sesión activa; la UI ignora los
+  golpes si la sesión no está sonando.
 
 ### Decisiones
 
@@ -99,6 +112,8 @@ visible junto a la taskbar, sin cambiar de ventana ni de pestaña.
 | Mover la ventana en vez de mostrar/ocultar | `show()` activa la ventana y roba el foco. |
 | Polling (v0.1) en vez de eventos | Más simple y robusto para empezar; se cambia en v0.2. |
 | `media-core` separado | Se puede probar y reutilizar sin Tauri (CLI, otro frontend). |
+| Ritmo por energía en graves | GSMTC no da BPM ni audio. Un detector simple basta para un gato y no necesita FFT. |
+| `cpal` para la captura | Hace la captura loopback de WASAPI con poco código. |
 
 ## 6. Contrato UI ↔ backend
 
@@ -140,6 +155,8 @@ calcula `positionMs + (Date.now() - updatedAtMs)`, limitado a `durationMs`.
 `panel` — payload `boolean`. `true`: la UI añade la clase `open` (el panel baja). `false`: la
 quita (sube). La duración de la animación CSS (`--slide`) debe coincidir con `ANIM` en `reveal.rs`.
 
+`beat` — payload `number` (0–1, fuerza del golpe). Solo llega con el panel abierto.
+
 ## 7. Roadmap
 
 | Versión | Contenido |
@@ -168,3 +185,5 @@ quita (sube). La duración de la animación CSS (`--slide`) debe coincidir con `
 5. Cerrar Chrome: el panel vuelve a Spotify.
 6. Cerrar todas las apps: aparece "Nada sonando" y los botones se atenúan.
 7. "Fijar panel abierto" en la bandeja lo deja abajo; desmarcarlo lo esconde. Salir desde la bandeja.
+8. Con música sonando, el Bongo Cat cambia de pata al ritmo; en pausa se queda quieto.
+   `cargo run -p audio-beat --example listen` imprime los golpes en la terminal.
