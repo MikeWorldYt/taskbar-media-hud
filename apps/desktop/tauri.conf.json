@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "win-reprod",
-  "version": "0.1.0",
-  "identifier": "com.winreprod.app",
+  "productName": "Taskbar Media HUD",
+  "version": "0.0.1",
+  "identifier": "com.mikeworldyt.taskbarmediahud",
   "build": {
     "frontendDist": "ui"
   },
@@ -11,7 +11,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "win-reprod",
+        "title": "Taskbar Media HUD",
         "width": 500,
         "height": 186,
         "x": 0,

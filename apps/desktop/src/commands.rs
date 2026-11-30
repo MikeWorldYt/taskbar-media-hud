@@ -2,7 +2,11 @@
 //! Mantener en sincronía con `ui/js/api.js` y con `spec/spec.md`.
 
 use media_core::{Command, MediaHandle};
-use tauri::State;
+use tauri::{AppHandle, Emitter, State};
+
+use crate::beat::BeatGate;
+use crate::events;
+use crate::settings::{self, Settings};
 
 fn send(media: &MediaHandle, cmd: Command) -> Result<(), String> {
     if media.send(cmd) {
@@ -36,4 +40,29 @@ pub fn cycle_source(media: State<MediaHandle>) -> Result<(), String> {
 #[tauri::command]
 pub fn seek(media: State<MediaHandle>, position_ms: u64) -> Result<(), String> {
     send(&media, Command::Seek { position_ms })
+}
+
+#[tauri::command]
+pub fn get_settings(store: State<settings::Store>) -> Settings {
+    store.get()
+}
+
+/// Desde JS: `invoke("set_settings", { settings })`. Se aplica al momento,
+/// se avisa a todas las ventanas con `settings-changed` y se guarda en disco.
+/// Los campos que faltan toman su valor por defecto (`{}` restablece).
+#[tauri::command]
+pub fn set_settings(
+    app: AppHandle,
+    store: State<settings::Store>,
+    gate: State<BeatGate>,
+    settings: Settings,
+) -> Result<(), String> {
+    let applied = store.set(settings);
+    gate.set_tuning(applied.tuning);
+    if let Err(e) = app.emit(events::SETTINGS_CHANGED, &applied) {
+        eprintln!("ajustes: no se pudo avisar a la UI: {e}");
+    }
+    store
+        .save()
+        .map_err(|e| format!("no se pudieron guardar los ajustes: {e}"))
 }

@@ -1,9 +1,11 @@
 // Sin consola en release.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod beat;
 mod commands;
 mod events;
 mod reveal;
+mod settings;
 mod tray;
 mod window;
 
@@ -18,18 +20,24 @@ fn main() {
             });
             app.manage(media);
 
+            let store = settings::Store::load(app.handle());
+            let tuning = store.get().tuning;
+            app.manage(store);
+
             let main = window::main(app.handle())?;
             reveal::make_non_activating(&main);
             main.show()?;
 
-            // El gato: escucha el audio solo mientras el panel está abierto.
+            // El gato: escucha el audio solo con el panel abierto o los ajustes a la vista.
             let handle = app.handle().clone();
-            let beat = audio_beat::spawn(move |strength| {
-                let _ = handle.emit(events::BEAT, strength);
+            let listener = audio_beat::spawn(tuning, move |beat| {
+                let _ = handle.emit(events::BEAT, beat);
             });
+            let gate = beat::BeatGate::new(listener);
+            app.manage(gate.clone());
 
             let reveal = reveal::Reveal::default();
-            reveal::spawn(main, reveal.clone(), move |open| beat.set_active(open));
+            reveal::spawn(main, reveal.clone(), move |open| gate.set_panel_open(open));
             tray::build(app, reveal)?;
             Ok(())
         })
@@ -39,7 +47,9 @@ fn main() {
             commands::previous_track,
             commands::cycle_source,
             commands::seek,
+            commands::get_settings,
+            commands::set_settings,
         ])
         .run(tauri::generate_context!())
-        .expect("error al iniciar win-reprod");
+        .expect("error al iniciar taskbar-media-hud");
 }

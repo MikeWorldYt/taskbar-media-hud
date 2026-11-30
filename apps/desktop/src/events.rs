@@ -7,5 +7,9 @@ pub const MEDIA_STATE: &str = "media-state";
 /// Payload: `bool`. `true` = el panel debe bajar, `false` = debe subir.
 pub const PANEL: &str = "panel";
 
-/// Payload: `f32` de 0 a 1, fuerza del golpe. Solo se emite con el panel abierto.
+/// Payload: `audio_beat::Beat` (`{ confidence, bpm }`). Solo se emite con el
+/// panel abierto o la ventana de ajustes visible.
 pub const BEAT: &str = "beat";
+
+/// Payload: `settings::Settings`. Se emite a todas las ventanas al cambiar los ajustes.
+pub const SETTINGS_CHANGED: &str = "settings-changed";

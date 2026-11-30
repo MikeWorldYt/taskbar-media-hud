@@ -1,6 +1,6 @@
 [package]
-name = "win-reprod"
-description = "Mini reproductor flotante sobre la taskbar de Windows"
+name = "taskbar-media-hud"
+description = "Panel multimedia oculto en el borde superior de la pantalla (Windows)"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

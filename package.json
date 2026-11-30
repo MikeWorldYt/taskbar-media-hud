@@ -1,5 +1,6 @@
 {
-  "name": "win-reprod",
+  "name": "taskbar-media-hud",
+  "version": "0.0.1",
   "private": true,
   "description": "Solo herramientas de desarrollo (CLI de Tauri). La UI no usa npm.",
   "scripts": {

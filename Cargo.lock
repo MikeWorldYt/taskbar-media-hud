@@ -112,9 +112,10 @@ checksum = "1505bd5d3d116872e7271a6d4e16d81d0c8570876c8de68093a09ac269d8aac0"
 
 [[package]]
 name = "audio-beat"
-version = "0.1.0"
+version = "0.0.1"
 dependencies = [
  "cpal",
+ "serde",
 ]
 
 [[package]]
@@ -1957,7 +1958,7 @@ dependencies = [
 
 [[package]]
 name = "media-core"
-version = "0.1.0"
+version = "0.0.1"
 dependencies = [
  "base64 0.22.1",
  "serde",
@@ -3281,6 +3282,19 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "adb6935a6f5c20170eeceb1a3835a49e12e19d792f6dd344ccc76a985ca5a6ca"
 
 [[package]]
+name = "taskbar-media-hud"
+version = "0.0.1"
+dependencies = [
+ "audio-beat",
+ "media-core",
+ "serde",
+ "serde_json",
+ "tauri",
+ "tauri-build",
+ "windows 0.61.3",
+]
+
+[[package]]
 name = "tauri"
 version = "2.13.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4070,19 +4084,6 @@ dependencies = [
  "thiserror 2.0.21",
  "windows 0.62.2",
  "windows-core 0.62.2",
-]
-
-[[package]]
-name = "win-reprod"
-version = "0.1.0"
-dependencies = [
- "audio-beat",
- "media-core",
- "serde",
- "serde_json",
- "tauri",
- "tauri-build",
- "windows 0.61.3",
 ]
 
 [[package]]
