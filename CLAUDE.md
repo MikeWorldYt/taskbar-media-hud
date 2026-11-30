@@ -1,0 +1,54 @@
+# CLAUDE.md
+
+Guía para Claude Code en este repositorio.
+
+## Qué es
+
+`win-reprod`: un widget flotante encima de la taskbar de Windows que controla la reproducción
+de cualquier app (Spotify, navegadores, etc.) mediante GSMTC. La especificación, los
+requisitos y el roadmap están en `spec/spec.md`: **léela antes de añadir funcionalidad** y
+mantenla al día cuando cambie el comportamiento.
+
+## Estructura y límites
+
+- `crates/media-core/`: toda la lógica de Windows (GSMTC). **No debe depender de Tauri ni de
+  ninguna UI.** Expone `spawn(callback) -> MediaHandle`, `Command` y `MediaState`.
+- `apps/desktop/`: la app Tauri. Solo une `media-core` con la ventana, la bandeja y la UI.
+  Nada de llamadas a la API `windows::Media` aquí.
+- `apps/desktop/ui/`: HTML/CSS/JS con módulos ES, sin bundler (npm solo trae la CLI de Tauri). Toda llamada al backend
+  pasa por `ui/js/api.js`.
+- Una app nueva (CLI, servicio de atajos…) va en `apps/<nombre>` y reutiliza `media-core`.
+
+## Contrato UI ↔ backend
+
+Si cambias un comando o evento, actualiza **los cuatro sitios a la vez**:
+`apps/desktop/src/commands.rs` (o `events.rs`), el `generate_handler!` de `main.rs`,
+`ui/js/api.js` y la sección "Contrato" de `spec/spec.md`. `MediaState` se serializa en
+camelCase; su forma en JS está documentada en `ui/js/types.js`.
+
+## Comandos
+
+Desde la raíz:
+
+- `cargo check --workspace`
+- `cargo clippy --workspace -- -D warnings`
+- `cargo fmt --all`
+- `cargo test --workspace`
+
+App Tauri (desde la raíz). Node no está en el PATH: se llama siempre con fnm.
+
+- `fnm exec --using=24 -- npm.cmd install` (solo instala `@tauri-apps/cli`)
+- `fnm exec --using=24 -- npm.cmd run dev`
+- `fnm exec --using=24 -- npm.cmd run build`
+
+El icono fuente es `apps/desktop/icons/app-icon.png`; el resto se genera con `npx tauri icon`.
+
+## Convenciones
+
+- Texto de la UI, comentarios y documentación en español.
+- Identificadores de código en inglés.
+- Llamadas WinRT bloqueantes (`.get()`) solo dentro del hilo `media-worker`, nunca en el hilo de
+  la UI ni en comandos de Tauri.
+- Errores de WinRT: no hacer `panic`; registrar con `eprintln!` y seguir (el widget no debe
+  cerrarse porque una app de música se porte mal).
+- Plataforma objetivo: solo Windows 10 1809+ / 11.

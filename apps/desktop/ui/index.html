@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>win-reprod</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="bar" data-tauri-drag-region>
+    <button id="source" class="source" title="Cambiar de fuente">
+      <img id="cover" alt="" />
+      <span id="badge" class="badge"></span>
+    </button>
+
+    <div class="info" data-tauri-drag-region>
+      <div id="title" class="title" data-tauri-drag-region>Nada sonando</div>
+      <div id="artist" class="artist" data-tauri-drag-region></div>
+    </div>
+
+    <div class="controls">
+      <button id="prev" title="Anterior">
+        <svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zM9.5 12 18 6v12z"/></svg>
+      </button>
+      <button id="play" class="play" title="Reproducir / pausar">
+        <svg id="icon-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+        <svg id="icon-pause" viewBox="0 0 24 24" hidden><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
+      </button>
+      <button id="next" title="Siguiente">
+        <svg viewBox="0 0 24 24"><path d="M16 6h2v12h-2zM6 6l8.5 6L6 18z"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

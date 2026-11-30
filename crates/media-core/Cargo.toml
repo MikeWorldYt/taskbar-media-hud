@@ -1,0 +1,12 @@
+[package]
+name = "media-core"
+description = "Control de reproducción de Windows (GSMTC) sin dependencias de UI"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde.workspace = true
+base64.workspace = true
+windows.workspace = true
