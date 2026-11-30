@@ -1,0 +1,123 @@
+/* Ventana de ajustes: mismo estilo oscuro que el panel. */
+:root {
+  --bg: #16161a;
+  --card: rgba(255, 255, 255, 0.04);
+  --fg: #f2f2f7;
+  --muted: #a1a1aa;
+  --hover: rgba(255, 255, 255, 0.1);
+  --accent: #1db954;
+  --radius: 14px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  height: 100%;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  font-size: 13px;
+  user-select: none;
+}
+
+.settings {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+}
+
+/* ── Tempo en vivo ───────────────────────────────────────────────── */
+
+.live {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  background: var(--card);
+}
+.dot {
+  align-self: center;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.15);
+  transition: background 160ms, box-shadow 160ms;
+}
+.dot.on {
+  background: var(--accent);
+  box-shadow: 0 0 10px var(--accent);
+  transition: none;
+}
+.bpm {
+  font-size: 28px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  min-width: 2.2em;
+  text-align: right;
+}
+.unit { color: var(--muted); }
+.confidence {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Grupos ──────────────────────────────────────────────────────── */
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  background: var(--card);
+}
+h2 {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  margin-bottom: 2px;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 96px 1fr 52px;
+  align-items: center;
+  gap: 10px;
+}
+.row select { grid-column: 2 / 4; }
+.row output {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.hint {
+  font-size: 11px;
+  color: var(--muted);
+  margin: -4px 0 2px 106px;
+}
+
+input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent);
+}
+
+select, button {
+  font: inherit;
+  color: inherit;
+  background: var(--hover);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+  padding: 4px 8px;
+}
+select option { background: var(--bg); }
+
+footer { display: flex; justify-content: flex-end; }
+button { cursor: pointer; padding: 6px 14px; }
+button:hover { background: rgba(255, 255, 255, 0.16); }
+button:active { transform: scale(0.97); }

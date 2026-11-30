@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Ajustes — Taskbar Media HUD</title>
+  <link rel="stylesheet" href="css/settings.css" />
+</head>
+<body>
+  <main class="settings">
+    <section class="live">
+      <span id="dot" class="dot" aria-hidden="true"></span>
+      <span id="bpm" class="bpm">—</span>
+      <span class="unit">BPM</span>
+      <span id="confidence" class="confidence"></span>
+    </section>
+
+    <section class="group">
+      <h2>Ritmo</h2>
+      <label class="row">
+        <span class="name">Desfase</span>
+        <input id="offsetMs" type="range" min="-200" max="200" step="5" />
+        <output for="offsetMs" data-unit=" ms"></output>
+      </label>
+      <p class="hint">Positivo: el personaje golpea antes.</p>
+      <label class="row">
+        <span class="name">Sensibilidad</span>
+        <input id="minConfidence" type="range" min="0.05" max="0.6" step="0.01" />
+        <output for="minConfidence"></output>
+      </label>
+      <p class="hint">Confianza mínima para golpear. Más bajo = golpea más a menudo.</p>
+      <label class="row">
+        <span class="name">BPM mínimo</span>
+        <input id="minBpm" type="range" min="40" max="160" step="1" />
+        <output for="minBpm"></output>
+      </label>
+      <label class="row">
+        <span class="name">BPM máximo</span>
+        <input id="maxBpm" type="range" min="90" max="240" step="1" />
+        <output for="maxBpm"></output>
+      </label>
+      <label class="row">
+        <span class="name">BPM preferido</span>
+        <input id="preferredBpm" type="range" min="60" max="200" step="1" />
+        <output for="preferredBpm"></output>
+      </label>
+    </section>
+
+    <section class="group">
+      <h2>Aspecto</h2>
+      <label class="row">
+        <span class="name">Personaje</span>
+        <select id="character"></select>
+      </label>
+    </section>
+
+    <footer>
+      <button id="reset" type="button">Restablecer</button>
+    </footer>
+  </main>
+
+  <script type="module" src="js/settings.js"></script>
+</body>
+</html>

@@ -20,11 +20,25 @@ export const media = {
 };
 
 export const audio = {
-  /** @param {(strength: number) => void} fn  fuerza del golpe, 0–1 */
+  /** @param {(beat: import("./types.js").Beat) => void} fn */
   onBeat: (fn) => listen("beat", (e) => fn(e.payload)),
 };
 
 export const panel = {
   /** @param {(open: boolean) => void} fn */
   onToggle: (fn) => listen("panel", (e) => fn(e.payload)),
+};
+
+export const settings = {
+  /** @returns {Promise<import("./types.js").Settings>} */
+  get: () => invoke("get_settings"),
+  /**
+   * Aplica y guarda. Los campos que faltan toman su valor por defecto:
+   * `set({})` restablece todo.
+   * @param {Partial<import("./types.js").Settings>} value
+   */
+  set: (value) =>
+    invoke("set_settings", { settings: value }).catch((e) => console.error("set_settings", e)),
+  /** @param {(s: import("./types.js").Settings) => void} fn */
+  onChange: (fn) => listen("settings-changed", (e) => fn(e.payload)),
 };

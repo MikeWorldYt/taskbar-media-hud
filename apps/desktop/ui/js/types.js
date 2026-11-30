@@ -15,4 +15,28 @@
  * @property {boolean} canSeek
  */
 
+/**
+ * Un golpe de ritmo (evento `beat`).
+ * @typedef {Object} Beat
+ * @property {number} confidence  0–1, seguridad del detector en el tempo
+ * @property {number} bpm         tempo estimado
+ */
+
+/**
+ * Afinado del detector (`audio_beat::Tuning`).
+ * @typedef {Object} Tuning
+ * @property {number} offsetMs       desfase; positivo = el gato golpea antes
+ * @property {number} minConfidence  por debajo no se emiten golpes
+ * @property {number} minBpm
+ * @property {number} maxBpm
+ * @property {number} preferredBpm   tempo hacia el que tira ante la duda
+ */
+
+/**
+ * Ajustes guardados en `settings.json`.
+ * @typedef {Object} Settings
+ * @property {Tuning} tuning
+ * @property {string} character  clave de `characters.js`, p. ej. "bongo-cat"
+ */
+
 export {};
