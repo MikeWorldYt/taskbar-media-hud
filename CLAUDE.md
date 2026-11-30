@@ -13,7 +13,7 @@ mantenla al día cuando cambie el comportamiento.
 
 - `crates/media-core/`: toda la lógica de Windows (GSMTC). **No debe depender de Tauri ni de
   ninguna UI.** Expone `spawn(callback) -> MediaHandle`, `Command` y `MediaState`.
-- `apps/desktop/`: la app Tauri. Solo une `media-core` con la ventana, la bandeja y la UI.
+- `apps/desktop/`: la app Tauri. Une `media-core` con la ventana, la bandeja y la UI. `src/reveal.rs` controla el panel oculto (Win32: cursor y estilo no activable).
   Nada de llamadas a la API `windows::Media` aquí.
 - `apps/desktop/ui/`: HTML/CSS/JS con módulos ES, sin bundler (npm solo trae la CLI de Tauri). Toda llamada al backend
   pasa por `ui/js/api.js`.
