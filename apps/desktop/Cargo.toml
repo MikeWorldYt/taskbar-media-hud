@@ -12,6 +12,8 @@ tauri-build.workspace = true
 [dependencies]
 media-core.workspace = true
 audio-beat.workspace = true
+lyrics.workspace = true
+app-focus.workspace = true
 tauri.workspace = true
 serde.workspace = true
 serde_json.workspace = true

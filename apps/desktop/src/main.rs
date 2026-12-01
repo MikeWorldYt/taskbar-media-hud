@@ -49,6 +49,8 @@ fn main() {
             commands::seek,
             commands::get_settings,
             commands::set_settings,
+            commands::get_lyrics,
+            commands::focus_source,
         ])
         .run(tauri::generate_context!())
         .expect("error al iniciar taskbar-media-hud");

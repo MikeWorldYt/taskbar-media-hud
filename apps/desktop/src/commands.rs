@@ -66,3 +66,21 @@ pub fn set_settings(
         .save()
         .map_err(|e| format!("no se pudieron guardar los ajustes: {e}"))
 }
+
+/// Desde JS: `invoke("get_lyrics", { query: { title, artist, album, durationMs } })`.
+/// Consulta LRCLIB en un hilo aparte; `null` si no hay letra.
+#[tauri::command]
+pub async fn get_lyrics(query: lyrics::Query) -> Result<Option<lyrics::Lyrics>, String> {
+    tauri::async_runtime::spawn_blocking(move || lyrics::fetch(&query))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+/// Desde JS: `invoke("focus_source", { source, title })`. Trae al frente la app
+/// (y la pestaña del navegador) donde suena la pista. `false` si no la encontró.
+#[tauri::command]
+pub async fn focus_source(source: Option<String>, title: String) -> Result<bool, String> {
+    tauri::async_runtime::spawn_blocking(move || app_focus::focus(source.as_deref(), &title))
+        .await
+        .map_err(|e| e.to_string())
+}

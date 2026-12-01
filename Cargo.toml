@@ -11,6 +11,8 @@ publish = false
 [workspace.dependencies]
 media-core = { path = "crates/media-core" }
 audio-beat = { path = "crates/audio-beat" }
+lyrics = { path = "crates/lyrics" }
+app-focus = { path = "crates/app-focus" }
 
 cpal = "0.15"
 
