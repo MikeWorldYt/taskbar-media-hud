@@ -85,7 +85,7 @@ let staleTimer = 0;
 
 audio.onBeat((beat) => {
   ui.bpm.textContent = beat.bpm > 0 ? String(Math.round(beat.bpm)) : "—";
-  ui.confidence.textContent = `confianza ${beat.confidence.toFixed(2)}`;
+  ui.confidence.textContent = `confidence ${beat.confidence.toFixed(2)}`;
 
   ui.dot.classList.add("on");
   clearTimeout(flashTimer);

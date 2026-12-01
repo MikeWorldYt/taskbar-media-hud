@@ -3,6 +3,10 @@ import { media, panel } from "./api.js";
 import { sourceName } from "./sources.js";
 import { mountTimeline } from "./timeline.js";
 import { mountCat } from "./cat.js";
+import { mountLyrics } from "./lyrics.js";
+
+/** Tras cambiar de página se ignora la rueda un momento (inercia del touchpad). */
+const WHEEL_LOCK_MS = 450;
 
 /** @param {HTMLElement} root */
 export function mountPlayer(root) {
@@ -20,21 +24,59 @@ export function mountPlayer(root) {
   };
   const timeline = mountTimeline(el("#timeline"), () => root.classList.contains("open"));
   mountCat(el("#cat"), () => root.classList.contains("playing"));
+  const body = el("#body");
+  const lyricsPage = mountLyrics(el("#lyrics"), {
+    position: timeline.position,
+    isAnimating: () => root.classList.contains("open") && root.classList.contains("playing"),
+  });
+
+  // Rueda abajo: la letra sustituye a la info. Rueda arriba: vuelve.
+  let lockedUntil = 0;
+  /** @param {boolean} on */
+  function showLyrics(on) {
+    if (body.classList.contains("show-lyrics") === on) return;
+    body.classList.toggle("show-lyrics", on);
+    lyricsPage.setVisible(on);
+    lockedUntil = performance.now() + WHEEL_LOCK_MS;
+  }
+  root.addEventListener(
+    "wheel",
+    (e) => {
+      if (Math.abs(e.deltaY) < 1) return;
+      const down = e.deltaY > 0;
+      const onLyrics = body.classList.contains("show-lyrics");
+      // La letra sin tiempos se desplaza sola; solo se sale al llegar arriba.
+      if (onLyrics && (down ? lyricsPage.canScrollDown() : lyricsPage.canScrollUp())) return;
+      e.preventDefault();
+      if (performance.now() < lockedUntil) return;
+      showLyrics(down);
+    },
+    { passive: false },
+  );
 
   el("#play").addEventListener("click", media.togglePlayPause);
   el("#next").addEventListener("click", media.next);
   el("#prev").addEventListener("click", media.previous);
   ui.source.addEventListener("click", media.cycleSource);
 
+  // El título lleva a la app (o pestaña) donde suena, p. ej. para darle "me gusta".
+  /** @type {import("./types.js").MediaState | null} */
+  let current = null;
+  ui.title.addEventListener("click", () => {
+    if (current?.source) media.focusSource(current.source, current.title);
+  });
+
   /** @param {import("./types.js").MediaState} s */
   function render(s) {
+    current = s;
     const has = Boolean(s.source);
     root.classList.toggle("idle", !has);
     root.classList.toggle("playing", s.playing);
 
-    ui.title.textContent = s.title || (has ? sourceName(s.source) : "Nada sonando");
-    ui.artist.textContent = s.artist || (has ? "" : "Abre Spotify, YouTube Music…");
-    ui.sourceName.textContent = has ? sourceName(s.source) : "Sin fuentes";
+    ui.title.textContent = s.title || (has ? sourceName(s.source) : "Nothing playing");
+    ui.artist.textContent = s.artist || (has ? "" : "Open Spotify, YouTube Music…");
+    ui.sourceName.textContent = has ? sourceName(s.source) : "No sources";
+    ui.title.title = has ? `Open in ${sourceName(s.source)}` : "";
 
     if (s.thumbnail) {
       if (ui.cover.getAttribute("src") !== s.thumbnail) ui.cover.src = s.thumbnail;
@@ -46,18 +88,22 @@ export function mountPlayer(root) {
 
     // Si hay más de una app con audio, el badge muestra cuántas.
     ui.badge.textContent = s.sessionCount > 1 ? String(s.sessionCount) : "";
-    ui.source.title = s.sessionCount > 1 ? "Clic para cambiar de fuente" : "";
+    ui.source.title = s.sessionCount > 1 ? "Click to switch source" : "";
 
     // Los <svg> no tienen la propiedad `.hidden`: hay que tocar el atributo.
     ui.iconPlay.toggleAttribute("hidden", s.playing);
     ui.iconPause.toggleAttribute("hidden", !s.playing);
 
     timeline.update(s);
+    lyricsPage.update(s);
   }
 
   media.onState(render);
   panel.onToggle((open) => {
     root.classList.toggle("open", open);
-    if (open) timeline.wake();
+    if (open) {
+      timeline.wake();
+      lyricsPage.wake();
+    }
   });
 }

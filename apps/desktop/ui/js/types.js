@@ -39,4 +39,12 @@
  * @property {string} character  clave de `characters.js`, p. ej. "bongo-cat"
  */
 
+/**
+ * Letra de una pista (comando `get_lyrics`).
+ * @typedef {Object} Lyrics
+ * @property {{ timeMs: number, text: string }[] | null} synced  líneas con tiempo
+ * @property {string | null} plain  texto sin tiempos
+ * @property {boolean} instrumental
+ */
+
 export {};

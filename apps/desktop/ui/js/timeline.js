@@ -75,5 +75,7 @@ export function mountTimeline(root, isVisible) {
       wake();
     },
     wake,
+    /** Posición actual estimada, en ms. */
+    position: now,
   };
 }

@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>Ajustes — Taskbar Media HUD</title>
+  <title>Settings — Taskbar Media HUD</title>
   <link rel="stylesheet" href="css/settings.css" />
 </head>
 <body>
@@ -15,46 +15,46 @@
     </section>
 
     <section class="group">
-      <h2>Ritmo</h2>
+      <h2>Rhythm</h2>
       <label class="row">
-        <span class="name">Desfase</span>
+        <span class="name">Offset</span>
         <input id="offsetMs" type="range" min="-200" max="200" step="5" />
         <output for="offsetMs" data-unit=" ms"></output>
       </label>
-      <p class="hint">Positivo: el personaje golpea antes.</p>
+      <p class="hint">Positive: the character taps earlier.</p>
       <label class="row">
-        <span class="name">Sensibilidad</span>
+        <span class="name">Sensitivity</span>
         <input id="minConfidence" type="range" min="0.05" max="0.6" step="0.01" />
         <output for="minConfidence"></output>
       </label>
-      <p class="hint">Confianza mínima para golpear. Más bajo = golpea más a menudo.</p>
+      <p class="hint">Minimum confidence to tap. Lower = taps more often.</p>
       <label class="row">
-        <span class="name">BPM mínimo</span>
+        <span class="name">Min BPM</span>
         <input id="minBpm" type="range" min="40" max="160" step="1" />
         <output for="minBpm"></output>
       </label>
       <label class="row">
-        <span class="name">BPM máximo</span>
+        <span class="name">Max BPM</span>
         <input id="maxBpm" type="range" min="90" max="240" step="1" />
         <output for="maxBpm"></output>
       </label>
       <label class="row">
-        <span class="name">BPM preferido</span>
+        <span class="name">Preferred BPM</span>
         <input id="preferredBpm" type="range" min="60" max="200" step="1" />
         <output for="preferredBpm"></output>
       </label>
     </section>
 
     <section class="group">
-      <h2>Aspecto</h2>
+      <h2>Appearance</h2>
       <label class="row">
-        <span class="name">Personaje</span>
+        <span class="name">Character</span>
         <select id="character"></select>
       </label>
     </section>
 
     <footer>
-      <button id="reset" type="button">Restablecer</button>
+      <button id="reset" type="button">Reset</button>
     </footer>
   </main>
 

@@ -12,9 +12,9 @@ const PIN: &str = "pin";
 const QUIT: &str = "quit";
 
 pub fn build(app: &App, reveal: Reveal) -> tauri::Result<()> {
-    let settings = MenuItem::with_id(app, SETTINGS, "Ajustes…", true, None::<&str>)?;
-    let pin = CheckMenuItem::with_id(app, PIN, "Fijar panel abierto", true, false, None::<&str>)?;
-    let quit = MenuItem::with_id(app, QUIT, "Salir", true, None::<&str>)?;
+    let settings = MenuItem::with_id(app, SETTINGS, "Settings…", true, None::<&str>)?;
+    let pin = CheckMenuItem::with_id(app, PIN, "Keep panel open", true, false, None::<&str>)?;
+    let quit = MenuItem::with_id(app, QUIT, "Quit", true, None::<&str>)?;
     let menu = Menu::with_items(app, &[&settings, &pin, &quit])?;
 
     let mut tray = TrayIconBuilder::new()

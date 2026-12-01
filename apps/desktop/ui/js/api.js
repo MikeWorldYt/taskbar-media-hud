@@ -11,6 +11,17 @@ export const media = {
   next: () => call("next_track"),
   previous: () => call("previous_track"),
   cycleSource: () => call("cycle_source"),
+  /**
+   * Trae al frente la app (o pestaña) donde suena la pista.
+   * @param {string | null} source
+   * @param {string} title
+   * @returns {Promise<boolean>} `false` si no la encontró
+   */
+  focusSource: (source, title) =>
+    invoke("focus_source", { source, title }).catch((e) => {
+      console.error("focus_source", e);
+      return false;
+    }),
   /** @param {number} positionMs */
   seek: (positionMs) =>
     invoke("seek", { positionMs }).catch((e) => console.error("seek", e)),
@@ -22,6 +33,15 @@ export const media = {
 export const audio = {
   /** @param {(beat: import("./types.js").Beat) => void} fn */
   onBeat: (fn) => listen("beat", (e) => fn(e.payload)),
+};
+
+export const lyrics = {
+  /**
+   * Letra de la pista (LRCLIB). `null` si no hay.
+   * @param {{ title: string, artist: string, album: string, durationMs: number }} query
+   * @returns {Promise<import("./types.js").Lyrics | null>}
+   */
+  get: (query) => invoke("get_lyrics", { query }),
 };
 
 export const panel = {
