@@ -6,7 +6,7 @@
 //! está en el roadmap de `spec/spec.md`.
 
 use std::sync::mpsc::{Receiver, RecvTimeoutError};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use windows::core::Result as WinResult;
 use windows::Media::Control::{
@@ -18,6 +18,15 @@ use windows::Media::Control::{
 use crate::{thumbnail, Command, MediaState};
 
 const POLL: Duration = Duration::from_millis(500);
+/// Relecturas de la carátula tras cambiar de pista (desde el cambio): los navegadores
+/// la publican tarde o dejan un rato la de la pista anterior.
+const THUMB_REFRESH: [Duration; 3] = [
+    Duration::from_secs(1),
+    Duration::from_secs(3),
+    Duration::from_secs(8),
+];
+/// Mientras no haya carátula se reintenta cada tanto.
+const THUMB_RETRY: Duration = Duration::from_secs(2);
 
 pub fn run<F>(rx: Receiver<Command>, mut on_change: F) -> WinResult<()>
 where
@@ -28,6 +37,9 @@ where
         pinned: None,
         thumb_key: String::new(),
         thumb: None,
+        thumb_since: Instant::now(),
+        thumb_reads: 0,
+        thumb_last: Instant::now(),
     };
 
     let mut last: Option<MediaState> = None;
@@ -56,6 +68,10 @@ struct Worker {
     pinned: Option<String>,
     thumb_key: String,
     thumb: Option<String>,
+    /// Cuándo cambió la pista, cuántas relecturas se hicieron y cuándo fue la última.
+    thumb_since: Instant,
+    thumb_reads: usize,
+    thumb_last: Instant,
 }
 
 impl Worker {
@@ -87,7 +103,9 @@ impl Worker {
             return Ok(());
         }
 
-        let Some(s) = self.active() else { return Ok(()) };
+        let Some(s) = self.active() else {
+            return Ok(());
+        };
         match cmd {
             Command::TogglePlayPause => s.TryTogglePlayPauseAsync()?.get()?,
             Command::Next => s.TrySkipNextAsync()?.get()?,
@@ -120,14 +138,20 @@ impl Worker {
     fn read_state(&mut self) -> WinResult<MediaState> {
         let session_count = self.sessions().len();
         let Some(s) = self.active() else {
-            return Ok(MediaState { session_count, ..Default::default() });
+            return Ok(MediaState {
+                session_count,
+                ..Default::default()
+            });
         };
 
         let source = app_id(&s);
         let props = s.TryGetMediaPropertiesAsync()?.get()?;
         let title = props.Title().map(|h| h.to_string()).unwrap_or_default();
         let artist = props.Artist().map(|h| h.to_string()).unwrap_or_default();
-        let album = props.AlbumTitle().map(|h| h.to_string()).unwrap_or_default();
+        let album = props
+            .AlbumTitle()
+            .map(|h| h.to_string())
+            .unwrap_or_default();
         let info = s.GetPlaybackInfo().ok();
         let playing = info
             .as_ref()
@@ -140,11 +164,40 @@ impl Worker {
             .unwrap_or(false);
         let timeline = read_timeline(&s).unwrap_or_default();
 
-        // La carátula solo se vuelve a leer cuando cambia la canción.
+        // La carátula se lee al cambiar de pista, se relee unas pocas veces
+        // después y, si sigue sin haber, se reintenta cada `THUMB_RETRY`.
         let key = format!("{source:?}|{title}|{artist}");
-        if key != self.thumb_key {
-            self.thumb = thumbnail::read(&props).ok().flatten();
+        let now = Instant::now();
+        let reread = if key != self.thumb_key {
             self.thumb_key = key;
+            self.thumb_since = now;
+            self.thumb_reads = 0;
+            true
+        } else if let Some(at) = THUMB_REFRESH.get(self.thumb_reads) {
+            now.duration_since(self.thumb_since) >= *at
+        } else {
+            self.thumb.is_none() && now.duration_since(self.thumb_last) >= THUMB_RETRY
+        };
+        if reread {
+            if now != self.thumb_since {
+                self.thumb_reads += 1;
+            }
+            self.thumb_last = now;
+            match thumbnail::read(&props) {
+                Ok(Some(t)) => self.thumb = Some(t),
+                Ok(None) => {
+                    // Al cambiar de pista no se conserva la carátula anterior.
+                    if self.thumb_reads == 0 {
+                        self.thumb = None;
+                    }
+                }
+                Err(e) => {
+                    eprintln!("carátula: {e:?}");
+                    if self.thumb_reads == 0 {
+                        self.thumb = None;
+                    }
+                }
+            }
         }
 
         Ok(MediaState {
@@ -190,6 +243,10 @@ fn read_timeline(s: &Session) -> WinResult<Timeline> {
     Ok(Timeline {
         position_ms: ms(position - start),
         duration_ms: ms(end - start),
-        updated_at_ms: if updated > 0 { (updated - UNIX_EPOCH_TICKS) / TICKS_PER_MS } else { 0 },
+        updated_at_ms: if updated > 0 {
+            (updated - UNIX_EPOCH_TICKS) / TICKS_PER_MS
+        } else {
+            0
+        },
     })
 }
