@@ -5,7 +5,9 @@ use windows::Storage::Streams::DataReader;
 
 /// Lee la carátula de la sesión y la devuelve como data URL.
 pub fn read(props: &MediaProperties) -> WinResult<Option<String>> {
-    let Ok(reference) = props.Thumbnail() else { return Ok(None) };
+    let Ok(reference) = props.Thumbnail() else {
+        return Ok(None);
+    };
     let stream = reference.OpenReadAsync()?.get()?;
     let size = stream.Size()? as u32;
     if size == 0 {

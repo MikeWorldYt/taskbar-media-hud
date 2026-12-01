@@ -94,8 +94,14 @@ impl BeatTracker {
         let onsets = std::mem::take(&mut self.scratch);
         for &o in &onsets {
             if let Some(confidence) = self.on_block(o) {
-                let bpm = self.clock.as_ref().map_or(0.0, |c| 60.0 / (c.period * BLOCK_SECS));
-                beat = Some(Beat { confidence, bpm: bpm as f32 });
+                let bpm = self
+                    .clock
+                    .as_ref()
+                    .map_or(0.0, |c| 60.0 / (c.period * BLOCK_SECS));
+                beat = Some(Beat {
+                    confidence,
+                    bpm: bpm as f32,
+                });
             }
         }
         self.scratch = onsets;
@@ -220,7 +226,9 @@ impl BeatTracker {
         };
         // Hasta 4 veces el periodo más largo, para puntuar los múltiplos.
         let top = (HARMONICS * (max_lag + 1)).min(n - 1);
-        let r: Vec<f64> = (0..=top).map(|lag| if lag == 0 { 1.0 } else { acf(lag) }).collect();
+        let r: Vec<f64> = (0..=top)
+            .map(|lag| if lag == 0 { 1.0 } else { acf(lag) })
+            .collect();
         let at = |lag: usize| r[lag];
 
         let prior = |lag: usize| {
@@ -238,7 +246,9 @@ impl BeatTracker {
                 if centre + slack > top {
                     break;
                 }
-                let peak = (centre - slack..=centre + slack).map(at).fold(f64::MIN, f64::max);
+                let peak = (centre - slack..=centre + slack)
+                    .map(at)
+                    .fold(f64::MIN, f64::max);
                 let w = 1.0 / k as f64;
                 sum += w * peak;
                 weights += w;
@@ -256,7 +266,11 @@ impl BeatTracker {
         // Interpolación parabólica para un periodo con decimales.
         let (y0, y1, y2) = (at(best - 1), at(best), at(best + 1));
         let denom = y0 - 2.0 * y1 + y2;
-        let delta = if denom.abs() > 1e-12 { (0.5 * (y0 - y2) / denom).clamp(-0.5, 0.5) } else { 0.0 };
+        let delta = if denom.abs() > 1e-12 {
+            (0.5 * (y0 - y2) / denom).clamp(-0.5, 0.5)
+        } else {
+            0.0
+        };
         Some((best as f64 + delta, confidence))
     }
 
@@ -276,7 +290,9 @@ impl BeatTracker {
                 k += 1.0;
             }
         };
-        let phase = (0..steps).max_by(|&a, &b| score(a).total_cmp(&score(b))).unwrap_or(0);
+        let phase = (0..steps)
+            .max_by(|&a, &b| score(a).total_cmp(&score(b)))
+            .unwrap_or(0);
 
         let now = self.now();
         let mut next = now - phase as f64 + period;
@@ -352,14 +368,20 @@ mod tests {
         let iv = intervals_after(&times, 5.0);
         assert!(iv.len() >= 10, "pulsos tras 5 s: {}", iv.len());
         for d in &iv {
-            assert!((d - period as f64).abs() <= 0.02, "intervalo {d:.3} en {iv:?}");
+            assert!(
+                (d - period as f64).abs() <= 0.02,
+                "intervalo {d:.3} en {iv:?}"
+            );
         }
 
         // Cada pulso cae justo antes del bombo (adelanto de 40 ms más el retardo de detección).
         for &e in times.iter().filter(|&&t| t >= 5.0) {
             let k = ((e - offset as f64) / period as f64).round() * period as f64 + offset as f64;
             let err = e - k;
-            assert!((-0.08..=0.03).contains(&err), "pulso {e:.3} vs bombo {k:.3} ({err:+.3})");
+            assert!(
+                (-0.08..=0.03).contains(&err),
+                "pulso {e:.3} vs bombo {k:.3} ({err:+.3})"
+            );
         }
     }
 
@@ -391,7 +413,11 @@ mod tests {
             let n = (t / period).floor() as i64;
             let since = t - n as f32 * period;
             let amp = if n % 2 == 0 { 0.8 } else { 0.45 };
-            let accent = if n % 3 == 0 { kick(since - 0.02, 0.3) } else { 0.0 };
+            let accent = if n % 3 == 0 {
+                kick(since - 0.02, 0.3)
+            } else {
+                0.0
+            };
             kick(since, amp) + accent + pad(t)
         });
         let (times, tracker) = beats(&audio);
@@ -419,7 +445,11 @@ mod tests {
         let audio = render(14.0, |t| {
             let n = (t / period).floor() as i64;
             let since = t - n as f32 * period;
-            let hit = if n % 2 == 0 { kick(since, 0.8) } else { snare(since, t, 0.5) };
+            let hit = if n % 2 == 0 {
+                kick(since, 0.8)
+            } else {
+                snare(since, t, 0.5)
+            };
             hit + pad(t)
         });
         let (times, tracker) = beats(&audio);
@@ -457,4 +487,3 @@ mod tests {
         assert!(times.is_empty(), "pulsos: {times:?}");
     }
 }
-

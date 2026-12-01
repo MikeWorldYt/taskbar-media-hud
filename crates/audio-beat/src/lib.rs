@@ -109,7 +109,9 @@ fn supervise(active: Arc<AtomicBool>, tuning: SharedTuning, callback: Callback) 
                 break;
             }
             ticks += 1;
-            if ticks.is_multiple_of(DEVICE_CHECK_TICKS) &&default_output_name() != capture.device_name {
+            if ticks.is_multiple_of(DEVICE_CHECK_TICKS)
+                && default_output_name() != capture.device_name
+            {
                 break;
             }
             thread::sleep(TICK);
@@ -137,13 +139,35 @@ impl Capture {
 
         // En WASAPI, abrir una entrada sobre un dispositivo de *salida* es una captura loopback.
         let stream = match format {
-            SampleFormat::F32 => build::<f32>(&device, &config, callback.clone(), tuning.clone(), failed.clone())?,
-            SampleFormat::I16 => build::<i16>(&device, &config, callback.clone(), tuning.clone(), failed.clone())?,
-            SampleFormat::U16 => build::<u16>(&device, &config, callback.clone(), tuning.clone(), failed.clone())?,
+            SampleFormat::F32 => build::<f32>(
+                &device,
+                &config,
+                callback.clone(),
+                tuning.clone(),
+                failed.clone(),
+            )?,
+            SampleFormat::I16 => build::<i16>(
+                &device,
+                &config,
+                callback.clone(),
+                tuning.clone(),
+                failed.clone(),
+            )?,
+            SampleFormat::U16 => build::<u16>(
+                &device,
+                &config,
+                callback.clone(),
+                tuning.clone(),
+                failed.clone(),
+            )?,
             other => return Err(format!("formato de audio no soportado: {other:?}").into()),
         };
 
-        Ok(Self { stream, failed, device_name })
+        Ok(Self {
+            stream,
+            failed,
+            device_name,
+        })
     }
 }
 
@@ -158,7 +182,11 @@ where
     T: SizedSample,
     f32: FromSample<T>,
 {
-    let mut tracker = BeatTracker::new(config.sample_rate.0 as f32, config.channels as usize, tuning);
+    let mut tracker = BeatTracker::new(
+        config.sample_rate.0 as f32,
+        config.channels as usize,
+        tuning,
+    );
     device.build_input_stream(
         config,
         move |data: &[T], _: &cpal::InputCallbackInfo| {

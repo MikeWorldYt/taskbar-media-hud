@@ -94,7 +94,11 @@ impl OnsetEnvelope {
     fn end_block(&mut self) -> f32 {
         let mut onset = 0.0;
         for (band, w) in self.bands.iter_mut().zip(WEIGHTS) {
-            let amp = if band.env < SILENCE { 0.0 } else { band.env.sqrt() };
+            let amp = if band.env < SILENCE {
+                0.0
+            } else {
+                band.env.sqrt()
+            };
             let rise = amp - band.prev_amp;
             band.prev_amp = amp;
             band.level += (amp - band.level) / LEVEL_BLOCKS;

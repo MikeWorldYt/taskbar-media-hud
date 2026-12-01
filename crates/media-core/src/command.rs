@@ -7,5 +7,7 @@ pub enum Command {
     /// Pasa a la siguiente app con sesión de medios (Spotify -> Chrome -> ...).
     CycleSource,
     /// Salta a una posición de la pista, en milisegundos desde el inicio.
-    Seek { position_ms: u64 },
+    Seek {
+        position_ms: u64,
+    },
 }
