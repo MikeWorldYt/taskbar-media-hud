@@ -10,6 +10,8 @@ A tiny hidden media panel for Windows that drops down from the top of your scree
 - **Works with any player.** Uses the Windows Global System Media Transport Controls (GSMTC), so it controls Spotify, YouTube Music (or anything in Chrome, Edge, Firefox, Brave, Opera), Media Player, VLC and any other app that shows up in the Windows media flyout.
 - **Now playing at a glance.** Title, artist and the cover art as a spinning disc that stops when you pause.
 - **Wavy progress line.** It ripples while music plays and goes flat on pause. Click anywhere on it to seek, if the app supports it.
+- **Jump to the player.** Click the song title to bring up the app (or the browser tab) that is playing it, for example to like the track there.
+- **Lyrics.** Scroll down over the panel to swap the controls for the lyrics, scroll up to go back. Synced lyrics highlight the current line. Lyrics come from [LRCLIB](https://lrclib.net), which receives the title and artist only when you open them.
 - **Multiple sources.** A badge shows how many apps are playing. Click the app name to cycle between them.
 - **Doesn't steal focus.** Clicking the panel never takes focus away from the window you are typing in.
 - **Bongo Cat.** A cat in the corner taps along to the detected tempo of your system audio. It listens through WASAPI loopback (what your speakers play), never the microphone, and only while the panel is open.
@@ -33,13 +35,13 @@ To uninstall, go to **Settings › Apps**, find Taskbar Media HUD and choose **U
 - **Seek:** click on the progress line.
 - **Switch source:** click the app name above the title.
 
-Right-click the tray icon for these options (the UI is in Spanish for now):
+Right-click the tray icon for these options:
 
 | Tray item | What it does |
 |---|---|
-| **Ajustes…** | Opens the settings window: tune the beat tracker (offset, sensitivity, BPM range, preferred BPM) and pick a character. Bongo Cat is the default; more characters are planned. |
-| **Fijar panel abierto** | Keeps the panel pinned open. Untick it to hide it again. |
-| **Salir** | Quits the app. |
+| **Settings…** | Opens the settings window: tune the beat tracker (offset, sensitivity, BPM range, preferred BPM) and pick a character. Bongo Cat is the default; more characters are planned. |
+| **Keep panel open** | Keeps the panel pinned open. Untick it to hide it again. |
+| **Quit** | Quits the app. |
 
 ## Building from source
 
@@ -77,14 +79,16 @@ cargo run -p audio-beat --example listen    # print detected beats from live sys
 .
 ├── crates/
 │   ├── media-core/    GSMTC: playback state and commands (no UI dependencies)
-│   └── audio-beat/    WASAPI loopback capture and beat/tempo detection
+│   ├── audio-beat/    WASAPI loopback capture and beat/tempo detection
+│   ├── lyrics/        lyrics lookup on LRCLIB (synced when available)
+│   └── app-focus/     brings the playing app or browser tab to the front
 ├── apps/
 │   └── desktop/       Tauri v2 app: window, tray, hidden-panel logic
 │       └── ui/        plain HTML, CSS and JS (ES modules, no bundler)
 └── spec/spec.md       specification and roadmap (Spanish)
 ```
 
-`media-core` and `audio-beat` don't depend on Tauri, so they can be reused by other front ends such as a CLI.
+These crates don't depend on Tauri, so they can be reused by other front ends such as a CLI.
 
 ## Roadmap
 

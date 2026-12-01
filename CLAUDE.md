@@ -15,6 +15,10 @@ mantenla al día cuando cambie el comportamiento.
   ninguna UI.** Expone `spawn(callback) -> MediaHandle`, `Command` y `MediaState`.
 - `crates/audio-beat/`: captura loopback y detector de golpes. Tampoco depende de Tauri. El
   detector tiene tests (`cargo test -p audio-beat`); `--example listen` lo prueba con audio real.
+- `crates/lyrics/`: busca letras en LRCLIB (bloqueante, `ureq`). Sin Tauri. `--example fetch`
+  la prueba con una canción real.
+- `crates/app-focus/`: trae al frente la app o la pestaña del navegador que suena (Win32 + UI
+  Automation). Sin Tauri; bloqueante, llamar desde `spawn_blocking`.
 - `apps/desktop/`: la app Tauri. Une `media-core` con la ventana, la bandeja y la UI. `src/reveal.rs` controla el panel oculto (Win32: cursor y estilo no activable).
   `src/settings.rs` guarda los ajustes en `settings.json`; `src/beat.rs` enciende la escucha si el
   panel está abierto o la ventana de ajustes (`settings`, creada en `src/window.rs`) está visible.
@@ -50,7 +54,7 @@ El icono fuente es `apps/desktop/icons/app-icon.png`; el resto se genera con `np
 
 ## Convenciones
 
-- Texto de la UI, comentarios y documentación en español.
+- Texto de la UI en inglés; comentarios y documentación en español.
 - Identificadores de código en inglés.
 - Llamadas WinRT bloqueantes (`.get()`) solo dentro del hilo `media-worker`, nunca en el hilo de
   la UI ni en comandos de Tauri.
