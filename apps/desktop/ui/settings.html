@@ -7,51 +7,70 @@
 </head>
 <body>
   <main class="settings">
-    <section class="live">
-      <span id="dot" class="dot" aria-hidden="true"></span>
-      <span id="bpm" class="bpm">—</span>
-      <span class="unit">BPM</span>
-      <span id="confidence" class="confidence"></span>
-    </section>
+    <nav class="tabs" role="tablist">
+      <button type="button" role="tab" data-tab="rhythm" aria-selected="true">Rhythm</button>
+      <button type="button" role="tab" data-tab="appearance" aria-selected="false">Appearance</button>
+    </nav>
 
-    <section class="group">
-      <h2>Rhythm</h2>
-      <label class="row">
-        <span class="name">Offset</span>
-        <input id="offsetMs" type="range" min="-200" max="200" step="5" />
-        <output for="offsetMs" data-unit=" ms"></output>
-      </label>
-      <p class="hint">Positive: the character taps earlier.</p>
-      <label class="row">
-        <span class="name">Sensitivity</span>
-        <input id="minConfidence" type="range" min="0.05" max="0.6" step="0.01" />
-        <output for="minConfidence"></output>
-      </label>
-      <p class="hint">Minimum confidence to tap. Lower = taps more often.</p>
-      <label class="row">
-        <span class="name">Min BPM</span>
-        <input id="minBpm" type="range" min="40" max="160" step="1" />
-        <output for="minBpm"></output>
-      </label>
-      <label class="row">
-        <span class="name">Max BPM</span>
-        <input id="maxBpm" type="range" min="90" max="240" step="1" />
-        <output for="maxBpm"></output>
-      </label>
-      <label class="row">
-        <span class="name">Preferred BPM</span>
-        <input id="preferredBpm" type="range" min="60" max="200" step="1" />
-        <output for="preferredBpm"></output>
-      </label>
-    </section>
+    <div class="tab" data-tab="rhythm" role="tabpanel">
+      <section class="live">
+        <span id="dot" class="dot" aria-hidden="true"></span>
+        <span id="bpm" class="bpm">—</span>
+        <span class="unit">BPM</span>
+        <span id="confidence" class="confidence"></span>
+      </section>
 
-    <section class="group">
-      <h2>Appearance</h2>
-      <label class="row">
-        <span class="name">Character</span>
-        <select id="character"></select>
-      </label>
-    </section>
+      <section class="group">
+        <h2>Beat tracker</h2>
+        <label class="row">
+          <span class="name">Offset</span>
+          <input id="offsetMs" type="range" min="-200" max="200" step="5" />
+          <output for="offsetMs" data-unit=" ms"></output>
+        </label>
+        <p class="hint">Positive: the character taps earlier.</p>
+        <label class="row">
+          <span class="name">Sensitivity</span>
+          <input id="minConfidence" type="range" min="0.05" max="0.6" step="0.01" />
+          <output for="minConfidence"></output>
+        </label>
+        <p class="hint">Minimum confidence to tap. Lower = taps more often.</p>
+        <label class="row">
+          <span class="name">Min BPM</span>
+          <input id="minBpm" type="range" min="40" max="160" step="1" />
+          <output for="minBpm"></output>
+        </label>
+        <label class="row">
+          <span class="name">Max BPM</span>
+          <input id="maxBpm" type="range" min="90" max="240" step="1" />
+          <output for="maxBpm"></output>
+        </label>
+        <label class="row">
+          <span class="name">Preferred BPM</span>
+          <input id="preferredBpm" type="range" min="60" max="200" step="1" />
+          <output for="preferredBpm"></output>
+        </label>
+      </section>
+    </div>
+
+    <div class="tab" data-tab="appearance" role="tabpanel" hidden>
+      <section class="group">
+        <h2>Location</h2>
+        <div class="segmented" role="radiogroup" aria-label="Location">
+          <label><input type="radio" name="position" value="left" /><span>Left</span></label>
+          <label><input type="radio" name="position" value="top" /><span>Top</span></label>
+          <label><input type="radio" name="position" value="right" /><span>Right</span></label>
+        </div>
+        <p class="hint hint-full">Screen edge the panel slides out from.</p>
+      </section>
+
+      <section class="group">
+        <h2>Character</h2>
+        <label class="row">
+          <span class="name">Character</span>
+          <select id="character"></select>
+        </label>
+      </section>
+    </div>
 
     <footer>
       <button id="reset" type="button">Reset</button>

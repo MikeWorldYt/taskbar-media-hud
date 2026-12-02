@@ -27,6 +27,61 @@ html, body {
   padding: 14px;
 }
 
+[hidden] { display: none !important; }
+
+/* ── Pestañas ────────────────────────────────────────────────────── */
+
+.tabs {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--radius);
+  background: var(--card);
+}
+.tabs button {
+  flex: 1;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  padding: 6px 10px;
+}
+.tabs button:hover { background: var(--hover); color: var(--fg); }
+.tabs button[aria-selected="true"] { background: var(--hover); color: var(--fg); font-weight: 600; }
+
+.tab {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Selector de borde: tres botones pegados. */
+.segmented {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+.segmented label { position: relative; }
+.segmented input { position: absolute; opacity: 0; pointer-events: none; }
+.segmented span {
+  display: block;
+  text-align: center;
+  padding: 6px 0;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: var(--hover);
+  color: var(--muted);
+  cursor: pointer;
+}
+.segmented span:hover { color: var(--fg); }
+.segmented input:checked + span {
+  color: #000;
+  background: var(--accent);
+  border-color: var(--accent);
+  font-weight: 600;
+}
+.segmented input:focus-visible + span { outline: 2px solid var(--fg); outline-offset: 1px; }
+.hint-full { margin-left: 0; margin-top: 2px; }
+
 /* ── Tempo en vivo ───────────────────────────────────────────────── */
 
 .live {

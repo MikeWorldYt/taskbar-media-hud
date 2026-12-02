@@ -1,5 +1,5 @@
 // Componente del panel: pinta el estado, conecta los botones y anima la bajada.
-import { media, panel } from "./api.js";
+import { media, panel, settings } from "./api.js";
 import { sourceName } from "./sources.js";
 import { mountTimeline } from "./timeline.js";
 import { mountCat } from "./cat.js";
@@ -25,6 +25,12 @@ export function mountPlayer(root) {
   const timeline = mountTimeline(el("#timeline"), () => root.classList.contains("open"));
   mountCat(el("#cat"), () => root.classList.contains("playing"));
   const body = el("#body");
+
+  // Borde del que sale el panel: cambia el layout (horizontal arriba, vertical a los lados).
+  /** @param {import("./types.js").Settings} s */
+  const place = (s) => (root.dataset.pos = s.position || "top");
+  settings.get().then(place, (e) => console.error("get_settings", e));
+  settings.onChange(place);
   const lyricsPage = mountLyrics(el("#lyrics"), {
     position: timeline.position,
     isAnimating: () => root.classList.contains("open") && root.classList.contains("playing"),

@@ -37,6 +37,7 @@
  * @typedef {Object} Settings
  * @property {Tuning} tuning
  * @property {string} character  clave de `characters.js`, p. ej. "bongo-cat"
+ * @property {"top" | "left" | "right"} position  borde del que sale el panel
  */
 
 /**

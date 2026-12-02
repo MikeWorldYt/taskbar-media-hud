@@ -351,3 +351,72 @@ button {
 
 /* En pausa (o sin música) el gato descansa un poco más apagado. */
 .panel:not(.playing) .cat { opacity: 0.75; }
+
+/* ── Panel lateral (izquierda / derecha): layout vertical ────────────
+   Ventana de 262×470 (ver `Position::window_size` en src/reveal.rs). */
+
+.panel[data-pos="left"],
+.panel[data-pos="right"] {
+  height: calc(100% - 28px);
+  margin: 14px 0;
+  width: calc(100% - 18px); /* deja sitio a la sombra */
+  flex-direction: column;
+  align-items: stretch;
+  gap: 14px;
+  padding: 18px 18px 14px;
+}
+.panel[data-pos="left"] {
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-left: 0;
+  border-radius: 0 var(--radius) var(--radius) 0;
+  box-shadow: 8px 0 18px rgba(0, 0, 0, 0.45);
+  transform: translateX(-110%);
+}
+.panel[data-pos="right"] {
+  margin-left: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-right: 0;
+  border-radius: var(--radius) 0 0 var(--radius);
+  box-shadow: -8px 0 18px rgba(0, 0, 0, 0.45);
+  transform: translateX(110%);
+}
+.panel[data-pos="left"].open,
+.panel[data-pos="right"].open { transform: none; }
+
+.panel[data-pos="left"] .disc,
+.panel[data-pos="right"] .disc {
+  width: 160px;
+  height: 160px;
+  align-self: center;
+}
+
+.panel[data-pos="left"] .body,
+.panel[data-pos="right"] .body {
+  margin: 0 -8px -14px -8px;
+}
+.panel[data-pos="left"] .page,
+.panel[data-pos="right"] .page {
+  padding: 0 8px 80px; /* abajo, sitio para el gato */
+  justify-content: flex-start;
+  align-items: center;
+  text-align: center;
+}
+.panel[data-pos="left"] .info > *,
+.panel[data-pos="right"] .info > * { max-width: 100%; }
+.panel[data-pos="left"] .source,
+.panel[data-pos="right"] .source { align-self: center; margin: 0 0 4px; }
+.panel[data-pos="left"] .artist,
+.panel[data-pos="right"] .artist { width: 100%; }
+.panel[data-pos="left"] .timeline,
+.panel[data-pos="right"] .timeline { width: 100%; margin-top: 10px; }
+.panel[data-pos="left"] .controls,
+.panel[data-pos="right"] .controls { margin-top: 8px; }
+
+.panel[data-pos="left"] .lyrics,
+.panel[data-pos="right"] .lyrics {
+  align-items: stretch;
+  padding: 0 8px 70px;
+}
+
+.panel[data-pos="left"] .cat,
+.panel[data-pos="right"] .cat { right: 50%; transform-origin: bottom center; translate: 50% 0; }

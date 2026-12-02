@@ -41,6 +41,8 @@ function render(s) {
     if (input !== document.activeElement) input.value = String(s.tuning[id]);
     showValue(input);
   }
+  const radio = document.querySelector(`input[name="position"][value="${s.position}"]`);
+  if (radio) radio.checked = true;
   if (!(s.character in CHARACTERS)) ui.character.add(new Option(s.character, s.character));
   ui.character.value = s.character;
 }
@@ -48,7 +50,10 @@ function render(s) {
 /** @returns {import("./types.js").Settings} */
 function read() {
   const tuning = Object.fromEntries(TUNING_FIELDS.map((id) => [id, Number($(id).value)]));
-  return { tuning, character: ui.character.value };
+  const position = /** @type {HTMLInputElement | null} */ (
+    document.querySelector('input[name="position"]:checked')
+  )?.value ?? "top";
+  return { tuning, character: ui.character.value, position };
 }
 
 /** Últimos ajustes confirmados por el backend (ya saneados). */
@@ -73,6 +78,22 @@ for (const id of TUNING_FIELDS) {
   });
 }
 ui.character.addEventListener("change", () => settings.set(read()));
+for (const radio of document.querySelectorAll('input[name="position"]')) {
+  radio.addEventListener("change", () => settings.set(read()));
+}
+
+// ── Pestañas ──────────────────────────────────────────────────────
+
+for (const btn of document.querySelectorAll('[role="tab"]')) {
+  btn.addEventListener("click", () => {
+    for (const b of document.querySelectorAll('[role="tab"]')) {
+      b.setAttribute("aria-selected", String(b === btn));
+    }
+    for (const panel of document.querySelectorAll(".tab")) {
+      panel.hidden = panel.dataset.tab !== btn.dataset.tab;
+    }
+  });
+}
 ui.reset.addEventListener("click", () => settings.set({}));
 
 settings.onChange(apply);
