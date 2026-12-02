@@ -38,14 +38,14 @@ visible junto a la taskbar, sin cambiar de ventana ni de pestaña.
 | RF-04 | Si hay varias apps con sesión, mostrar cuántas y permitir pasar de una a otra con un clic en el nombre de la app. | v0.1 |
 | RF-05 | Si la app elegida se cierra, volver a la sesión que elija Windows. | v0.1 |
 | RF-06 | Mostrar un estado vacío ("Nothing playing") cuando no hay sesiones. | v0.1 |
-| RF-07 | El panel vive escondido fuera de la pantalla y baja desde el borde superior (centro) cuando el cursor se queda ahí 150 ms sin botón pulsado; sube 450 ms después de que el cursor salga del panel. | v0.1 |
+| RF-07 | El panel vive escondido fuera de la pantalla y sale desde el borde elegido (RF-09; por defecto arriba, centrado) cuando el cursor se queda ahí 150 ms sin botón pulsado; sube 450 ms después de que el cursor salga del panel. | v0.1 |
 | RF-08 | Icono en la bandeja ("Taskbar Media HUD") con "Settings…", "Keep panel open" y "Quit". | v0.1 |
-| RF-09 | Configurar la zona activadora (centro, izquierda, derecha, ancho completo) y el monitor. | v0.2 |
+| RF-09 | Borde del panel en Settings → Appearance → Location: arriba (centrado, horizontal, 500×186) o izquierda / derecha (centrado en vertical, layout vertical de 262×470: disco arriba, info centrada debajo y el gato abajo en el centro). La franja activadora es ese borde, a lo largo del panel. Al cambiarlo, el panel se cierra y la ventana se redimensiona al momento. Elegir monitor queda para v0.2. | v0.1 |
 | RF-10 | Arrancar con Windows (opcional, desde la bandeja). | v0.2 |
 | RF-11 | Línea de reproducción con tiempo transcurrido y total: ondulada y animada mientras suena, recta en pausa. Clic en la línea salta a esa posición si la app lo permite. Se oculta si la duración es desconocida. | v0.1 |
 | RF-15 | Letra de la canción: con la rueda hacia abajo sobre el panel, la info (fuente, título, artista, línea y botones) sale por arriba y entra la letra desde abajo; rueda arriba vuelve. El disco y el gato no se mueven. Letra sincronizada: resalta y centra la línea que suena. Sin tiempos: se desplaza con la rueda y al llegar arriba vuelve a la info. Sin letra: "No lyrics". Se busca en LRCLIB solo al mostrarla y se cachea por pista. | v0.1 |
 | RF-16 | El Bongo Cat asoma en la esquina inferior derecha y cambia de pata en cada golpe del audio del sistema. En pausa se queda quieto y algo apagado. Fotogramas en `ui/characters/bongo-cat/{left,right}.png`; el personaje sale del registro `ui/js/characters.js` y cambia al momento si se elige otro en los ajustes. | v0.1 |
-| RF-17 | Ventana de ajustes ("Settings…" en la bandeja): ventana normal con marco, ~380×460, no siempre encima; cerrarla solo la oculta. Muestra el BPM en vivo y un punto que destella en cada golpe; sliders de desfase (−200…200 ms, positivo = golpea antes), sensibilidad (confianza mínima 0,05…0,6), BPM mínimo, máximo y preferido; selector de personaje (de momento solo Bongo Cat) y "Reset". Los cambios se aplican al momento y se guardan en `settings.json` (carpeta de configuración de la app). Al arrancar se cargan; si el archivo falta o no es válido se usan los de fábrica. | v0.1 |
+| RF-17 | Ventana de ajustes ("Settings…" en la bandeja): ventana normal con marco, ~380×500, con pestañas Rhythm (BPM en vivo y afinado) y Appearance (Location y personaje), no siempre encima; cerrarla solo la oculta. Muestra el BPM en vivo y un punto que destella en cada golpe; sliders de desfase (−200…200 ms, positivo = golpea antes), sensibilidad (confianza mínima 0,05…0,6), BPM mínimo, máximo y preferido; selector de personaje (de momento solo Bongo Cat) y "Reset". Los cambios se aplican al momento y se guardan en `settings.json` (carpeta de configuración de la app). Al arrancar se cargan; si el archivo falta o no es válido se usan los de fábrica. | v0.1 |
 | RF-18 | Clic en el título: trae al frente la app donde suena y, en navegadores (Chromium y Firefox), selecciona la pestaña de esa canción, para poder darle "me gusta" allí. Sin subrayado; solo se ilumina al pasar el ratón. | v0.1 |
 | RF-12 | Atajos de teclado globales configurables. | v0.3 |
 | RF-13 | Modo compacto (solo botones). | v0.3 |
@@ -170,6 +170,7 @@ murió. `set_settings` devuelve error si no pudo guardar el archivo (los ajustes
     preferredBpm: number;   // tempo hacia el que tira ante la duda (defecto 120)
   };
   character: string;        // clave de ui/js/characters.js (defecto "bongo-cat")
+  position: "top" | "left" | "right";  // borde del panel (defecto "top")
 }
 ```
 
@@ -220,7 +221,7 @@ llega con el panel abierto o la ventana de ajustes visible.
 | Versión | Contenido |
 |---|---|
 | v0.1 | RF-01…RF-08. Primera compilación y prueba con Spotify + YouTube Music. |
-| v0.2 | Eventos nativos de GSMTC en vez de polling. RF-09, RF-10. Una sola instancia. No abrir con apps a pantalla completa. |
+| v0.2 | Eventos nativos de GSMTC en vez de polling. Elegir monitor (RF-09), RF-10. Una sola instancia. No abrir con apps a pantalla completa. |
 | v0.3 | RF-12, RF-13. |
 | v0.4 | RF-14 (la ventana de ajustes y la persistencia ya existen, ver RF-17). |
 | v1.0 | Instalador firmado, actualizaciones automáticas. |

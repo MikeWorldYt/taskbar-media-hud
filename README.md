@@ -6,7 +6,7 @@ A tiny hidden media panel for Windows that drops down from the top of your scree
 
 ## Features
 
-- **Hidden until you need it.** Rest the cursor on the top-centre edge of the screen and the panel slides down. Move away and it slides back up, fully off-screen, so it never blocks clicks.
+- **Hidden until you need it.** Rest the cursor on the screen edge (top, left or right, chosen in Settings → Appearance) and the panel slides out. Move away and it slides back, fully off-screen, so it never blocks clicks.
 - **Works with any player.** Uses the Windows Global System Media Transport Controls (GSMTC), so it controls Spotify, YouTube Music (or anything in Chrome, Edge, Firefox, Brave, Opera), Media Player, VLC and any other app that shows up in the Windows media flyout.
 - **Now playing at a glance.** Title, artist and the cover art as a spinning disc that stops when you pause.
 - **Wavy progress line.** It ripples while music plays and goes flat on pause. Click anywhere on it to seek, if the app supports it.
@@ -39,7 +39,7 @@ Right-click the tray icon for these options:
 
 | Tray item | What it does |
 |---|---|
-| **Settings…** | Opens the settings window: tune the beat tracker (offset, sensitivity, BPM range, preferred BPM) and pick a character. Bongo Cat is the default; more characters are planned. |
+| **Settings…** | Opens the settings window. **Rhythm**: tune the beat tracker (offset, sensitivity, BPM range, preferred BPM). **Appearance**: pick the screen edge (top, left or right) and the character. Bongo Cat is the default; more characters are planned. |
 | **Keep panel open** | Keeps the panel pinned open. Untick it to hide it again. |
 | **Quit** | Quits the app. |
 
