@@ -6,6 +6,7 @@ use tauri::{AppHandle, Emitter, State};
 
 use crate::beat::BeatGate;
 use crate::events;
+use crate::reveal::Reveal;
 use crate::settings::{self, Settings};
 
 fn send(media: &MediaHandle, cmd: Command) -> Result<(), String> {
@@ -55,10 +56,12 @@ pub fn set_settings(
     app: AppHandle,
     store: State<settings::Store>,
     gate: State<BeatGate>,
+    reveal: State<Reveal>,
     settings: Settings,
 ) -> Result<(), String> {
     let applied = store.set(settings);
     gate.set_tuning(applied.tuning);
+    reveal.set_position(applied.position);
     if let Err(e) = app.emit(events::SETTINGS_CHANGED, &applied) {
         eprintln!("ajustes: no se pudo avisar a la UI: {e}");
     }

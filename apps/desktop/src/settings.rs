@@ -1,4 +1,4 @@
-//! Ajustes del usuario: afinado del ritmo y personaje. Se guardan en
+//! Ajustes del usuario: afinado del ritmo, personaje y borde del panel. Se guardan en
 //! `app_config_dir()/settings.json` y se cargan al arrancar.
 
 use std::path::PathBuf;
@@ -7,6 +7,8 @@ use std::sync::Mutex;
 use audio_beat::Tuning;
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager};
+
+use crate::reveal::Position;
 
 const FILE: &str = "settings.json";
 pub const DEFAULT_CHARACTER: &str = "bongo-cat";
@@ -18,6 +20,8 @@ pub struct Settings {
     pub tuning: Tuning,
     /// Clave del registro de `ui/js/characters.js`.
     pub character: String,
+    /// Borde de la pantalla del que sale el panel.
+    pub position: Position,
 }
 
 impl Default for Settings {
@@ -25,6 +29,7 @@ impl Default for Settings {
         Self {
             tuning: Tuning::default(),
             character: DEFAULT_CHARACTER.into(),
+            position: Position::default(),
         }
     }
 }
@@ -39,6 +44,7 @@ impl Settings {
             } else {
                 character.into()
             },
+            position: self.position,
         }
     }
 }

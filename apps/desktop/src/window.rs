@@ -29,7 +29,7 @@ pub fn show_settings(app: &AppHandle) -> tauri::Result<()> {
 fn create_settings(app: &AppHandle) -> tauri::Result<WebviewWindow> {
     let win = WebviewWindowBuilder::new(app, SETTINGS, WebviewUrl::App("settings.html".into()))
         .title("Settings — Taskbar Media HUD")
-        .inner_size(380.0, 460.0)
+        .inner_size(380.0, 500.0)
         .resizable(false)
         .maximizable(false)
         .theme(Some(Theme::Dark))

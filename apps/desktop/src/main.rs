@@ -21,7 +21,8 @@ fn main() {
             app.manage(media);
 
             let store = settings::Store::load(app.handle());
-            let tuning = store.get().tuning;
+            let initial = store.get();
+            let tuning = initial.tuning;
             app.manage(store);
 
             let main = window::main(app.handle())?;
@@ -37,6 +38,8 @@ fn main() {
             app.manage(gate.clone());
 
             let reveal = reveal::Reveal::default();
+            reveal.set_position(initial.position);
+            app.manage(reveal.clone());
             reveal::spawn(main, reveal.clone(), move |open| gate.set_panel_open(open));
             tray::build(app, reveal)?;
             Ok(())
