@@ -22,7 +22,8 @@
  * @typedef {Object} Beat
  * @property {number} confidence  0–1, seguridad del detector en el tempo
  * @property {number} bpm         tempo estimado
- * @property {boolean} kick       golpe de bombo (ambas patas) o de caja (una)
+ * @property {boolean} kick       pulso de bombo o de caja
+ * @property {number} barBeat     tiempo del compás de 4 (0 = el 1, aproximado)
  */
 
 /**
@@ -30,9 +31,6 @@
  * @typedef {Object} Tuning
  * @property {number} offsetMs       desfase; positivo = el gato golpea antes
  * @property {number} minConfidence  por debajo no se emiten golpes
- * @property {number} minBpm
- * @property {number} maxBpm
- * @property {number} preferredBpm   tempo hacia el que tira ante la duda
  */
 
 /**

@@ -362,9 +362,14 @@ button {
   pointer-events: none;
   filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.4));
   transform-origin: bottom center;
-  transition: transform 90ms ease-out;
+  /* Al soltar vuelve con un pequeño rebote (se pasa un poco y se asienta). */
+  transition: transform 180ms cubic-bezier(0.3, 1.6, 0.5, 1);
 }
-.cat.hit { transform: translateY(1px) scaleY(0.97); }
+/* Al golpear se aplasta rápido; más con las dos patas (bombo, el 1 del compás). */
+.cat.hit {
+  transform: translateY(var(--sink, 1px)) scale(var(--wide, 1.01), var(--squash, 0.97));
+  transition: transform 40ms ease-in;
+}
 
 .cat .frame {
   position: absolute;

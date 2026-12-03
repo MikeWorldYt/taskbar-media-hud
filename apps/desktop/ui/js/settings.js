@@ -4,7 +4,7 @@ import { audio, settings } from "./api.js";
 import { CHARACTERS } from "./characters.js";
 
 /** Campos de `Tuning` que tienen un slider con el mismo id. */
-const TUNING_FIELDS = ["offsetMs", "minConfidence", "minBpm", "maxBpm", "preferredBpm"];
+const TUNING_FIELDS = ["offsetMs", "minConfidence"];
 /** Sin golpes durante este tiempo, el BPM se muestra como "—". */
 const STALE_MS = 3000;
 const FLASH_MS = 100;
