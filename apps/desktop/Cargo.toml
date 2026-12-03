@@ -20,6 +20,7 @@ serde_json.workspace = true
 # Win32: posición del cursor y estilo de ventana "no activable" (ver src/reveal.rs).
 windows = { workspace = true, features = [
     "Win32_Foundation",
+    "Win32_System_Registry",
     "Win32_UI_Input_KeyboardAndMouse",
     "Win32_UI_WindowsAndMessaging",
 ] }

@@ -22,6 +22,10 @@ pub struct Settings {
     pub character: String,
     /// Borde de la pantalla del que sale el panel.
     pub position: Position,
+    /// Arrancar con Windows (por defecto sí).
+    pub launch_at_startup: bool,
+    /// Panel siempre abierto (lo mismo que "Keep panel open" en la bandeja).
+    pub keep_open: bool,
 }
 
 impl Default for Settings {
@@ -30,6 +34,8 @@ impl Default for Settings {
             tuning: Tuning::default(),
             character: DEFAULT_CHARACTER.into(),
             position: Position::default(),
+            launch_at_startup: true,
+            keep_open: false,
         }
     }
 }
@@ -45,6 +51,8 @@ impl Settings {
                 character.into()
             },
             position: self.position,
+            launch_at_startup: self.launch_at_startup,
+            keep_open: self.keep_open,
         }
     }
 }

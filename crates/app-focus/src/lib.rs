@@ -4,6 +4,10 @@
 //! `focus` es bloqueante e inicializa COM en el hilo que la llama: usarla en un
 //! hilo propio, nunca en el de la UI.
 
+mod page;
+
+pub use page::{page_controls, press_page_control, PageControl, PageControls};
+
 use std::path::Path;
 
 use windows::core::BOOL;
@@ -168,17 +172,8 @@ fn select_tab(wins: &[Win], title: &str, stem: &str) -> Option<HWND> {
     }
     browsers.sort_by_key(|w| w.exe != stem);
 
+    let uia = automation()?;
     unsafe {
-        // Puede fallar si el hilo ya tenía COM en otro modo; aun así se puede seguir.
-        let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
-        let uia: IUIAutomation = match CoCreateInstance(&CUIAutomation, None, CLSCTX_INPROC_SERVER)
-        {
-            Ok(u) => u,
-            Err(e) => {
-                eprintln!("app-focus: UI Automation no disponible: {e}");
-                return None;
-            }
-        };
         let walker = uia.ControlViewWalker().ok()?;
         for w in browsers {
             let Ok(root) = uia.ElementFromHandle(w.hwnd) else {
@@ -191,6 +186,21 @@ fn select_tab(wins: &[Win], title: &str, stem: &str) -> Option<HWND> {
         }
     }
     None
+}
+
+/// Inicializa COM en el hilo y crea el cliente de UI Automation.
+fn automation() -> Option<IUIAutomation> {
+    unsafe {
+        // Puede fallar si el hilo ya tenía COM en otro modo; aun así se puede seguir.
+        let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
+        match CoCreateInstance(&CUIAutomation, None, CLSCTX_INPROC_SERVER) {
+            Ok(u) => Some(u),
+            Err(e) => {
+                eprintln!("app-focus: UI Automation no disponible: {e}");
+                None
+            }
+        }
+    }
 }
 
 /// Recorre el árbol sin entrar en el contenido de las páginas (`Document`),

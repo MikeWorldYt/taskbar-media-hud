@@ -2,7 +2,8 @@
 //! Mantener en sincronía con `ui/js/api.js` y con `spec/spec.md`.
 
 use media_core::{Command, MediaHandle};
-use tauri::{AppHandle, Emitter, State};
+use serde::Serialize;
+use tauri::{AppHandle, Emitter, Manager, State};
 
 use crate::beat::BeatGate;
 use crate::events;
@@ -37,6 +38,16 @@ pub fn cycle_source(media: State<MediaHandle>) -> Result<(), String> {
     send(&media, Command::CycleSource)
 }
 
+#[tauri::command]
+pub fn toggle_shuffle(media: State<MediaHandle>) -> Result<(), String> {
+    send(&media, Command::ToggleShuffle)
+}
+
+#[tauri::command]
+pub fn cycle_repeat(media: State<MediaHandle>) -> Result<(), String> {
+    send(&media, Command::CycleRepeat)
+}
+
 /// Desde JS: `invoke("seek", { positionMs })`.
 #[tauri::command]
 pub fn seek(media: State<MediaHandle>, position_ms: u64) -> Result<(), String> {
@@ -52,16 +63,20 @@ pub fn get_settings(store: State<settings::Store>) -> Settings {
 /// se avisa a todas las ventanas con `settings-changed` y se guarda en disco.
 /// Los campos que faltan toman su valor por defecto (`{}` restablece).
 #[tauri::command]
-pub fn set_settings(
-    app: AppHandle,
-    store: State<settings::Store>,
-    gate: State<BeatGate>,
-    reveal: State<Reveal>,
-    settings: Settings,
-) -> Result<(), String> {
+pub fn set_settings(app: AppHandle, settings: Settings) -> Result<(), String> {
+    apply_settings(&app, settings)
+}
+
+/// Sanea, aplica, avisa a las ventanas y guarda. También lo usa la bandeja.
+pub fn apply_settings(app: &AppHandle, settings: Settings) -> Result<(), String> {
+    let store = app.state::<settings::Store>();
     let applied = store.set(settings);
-    gate.set_tuning(applied.tuning);
+    app.state::<BeatGate>().set_tuning(applied.tuning);
+    let reveal = app.state::<Reveal>();
     reveal.set_position(applied.position);
+    reveal.set_pinned(applied.keep_open);
+    crate::tray::set_pinned(app, applied.keep_open);
+    crate::autostart::set(applied.launch_at_startup);
     if let Err(e) = app.emit(events::SETTINGS_CHANGED, &applied) {
         eprintln!("ajustes: no se pudo avisar a la UI: {e}");
     }
@@ -84,6 +99,42 @@ pub async fn get_lyrics(query: lyrics::Query) -> Result<Option<lyrics::Lyrics>, 
 #[tauri::command]
 pub async fn focus_source(source: Option<String>, title: String) -> Result<bool, String> {
     tauri::async_runtime::spawn_blocking(move || app_focus::focus(source.as_deref(), &title))
+        .await
+        .map_err(|e| e.to_string())
+}
+
+/// Aleatorio y repetir leídos de la página de YouTube Music (ver `app_focus::page`).
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PageControls {
+    shuffle: bool,
+    repeat: Option<&'static str>,
+}
+
+/// Desde JS: `invoke("page_controls")`. Para navegadores, que no los pasan a GSMTC.
+#[tauri::command]
+pub async fn page_controls() -> Result<PageControls, String> {
+    tauri::async_runtime::spawn_blocking(|| {
+        let c = app_focus::page_controls();
+        PageControls {
+            shuffle: c.shuffle,
+            repeat: c.repeat,
+        }
+    })
+    .await
+    .map_err(|e| e.to_string())
+}
+
+/// Desde JS: `invoke("press_page_control", { control: "shuffle" | "repeat" })`.
+/// `false` si no encontró el botón.
+#[tauri::command]
+pub async fn press_page_control(control: String) -> Result<bool, String> {
+    let control = match control.as_str() {
+        "shuffle" => app_focus::PageControl::Shuffle,
+        "repeat" => app_focus::PageControl::Repeat,
+        other => return Err(format!("control desconocido: {other}")),
+    };
+    tauri::async_runtime::spawn_blocking(move || app_focus::press_page_control(control))
         .await
         .map_err(|e| e.to_string())
 }
