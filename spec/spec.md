@@ -33,18 +33,18 @@ visible junto a la taskbar, sin cambiar de ventana ni de pestaña.
 | ID | Requisito | Versión |
 |---|---|---|
 | RF-01 | Mostrar título, artista y carátula de la sesión activa. La carátula es un disco redondo (sin agujero) que gira mientras suena y se detiene en pausa. | v0.1 |
-| RF-02 | Botones anterior, reproducir/pausar y siguiente. | v0.1 |
+| RF-02 | Botones aleatorio, anterior, reproducir/pausar, siguiente y repetir. Aleatorio y repetir se ven en verde con un punto si están activos (repetir pista añade un "1"; el ciclo es no → lista → pista) y atenuados si la app no deja cambiarlos. Los navegadores no los pasan a GSMTC: con YouTube Music como pestaña visible de su ventana se leen y pulsan los botones de la página (UI Automation); ahí aleatorio mezcla la cola y no tiene estado. | v0.1 |
 | RF-03 | El icono de reproducir/pausar refleja el estado real. | v0.1 |
 | RF-04 | Si hay varias apps con sesión, mostrar cuántas y permitir pasar de una a otra con un clic en el nombre de la app. | v0.1 |
 | RF-05 | Si la app elegida se cierra, volver a la sesión que elija Windows. | v0.1 |
 | RF-06 | Mostrar un estado vacío ("Nothing playing") cuando no hay sesiones. | v0.1 |
 | RF-07 | El panel vive escondido fuera de la pantalla y sale desde el borde elegido (RF-09; por defecto arriba, centrado) cuando el cursor se queda ahí 150 ms sin botón pulsado; sube 450 ms después de que el cursor salga del panel. | v0.1 |
-| RF-08 | Icono en la bandeja ("Taskbar Media HUD") con "Settings…", "Keep panel open" y "Quit". | v0.1 |
+| RF-08 | Icono en la bandeja ("Taskbar Media HUD") con "Settings…", "Keep panel open" y "Quit". "Keep panel open" es el ajuste `keepOpen`: también está en Settings → Appearance, se guarda y ambos sitios van sincronizados. | v0.1 |
 | RF-09 | Borde del panel en Settings → Appearance → Location: arriba (centrado, horizontal, 500×186) o izquierda / derecha (centrado en vertical, layout vertical de 262×470: disco arriba, info centrada debajo y el gato abajo en el centro). La franja activadora es ese borde, a lo largo del panel. Al cambiarlo, el panel se cierra y la ventana se redimensiona al momento. Elegir monitor queda para v0.2. | v0.1 |
-| RF-10 | Arrancar con Windows (opcional, desde la bandeja). | v0.2 |
+| RF-10 | Arrancar con Windows, activado por defecto; se quita en Settings → Appearance → Startup. Se guarda en `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` al arrancar y al cambiar el ajuste (no en compilaciones de depuración). | v0.1 |
 | RF-11 | Línea de reproducción con tiempo transcurrido y total: ondulada y animada mientras suena, recta en pausa. Clic en la línea salta a esa posición si la app lo permite. Se oculta si la duración es desconocida. | v0.1 |
 | RF-15 | Letra de la canción: con la rueda hacia abajo sobre el panel, la info (fuente, título, artista, línea y botones) sale por arriba y entra la letra desde abajo; rueda arriba vuelve. El disco y el gato no se mueven. Letra sincronizada: resalta y centra la línea que suena. Sin tiempos: se desplaza con la rueda y al llegar arriba vuelve a la info. Sin letra: "No lyrics". Se busca en LRCLIB solo al mostrarla y se cachea por pista. | v0.1 |
-| RF-16 | El Bongo Cat asoma en la esquina inferior derecha y cambia de pata en cada golpe del audio del sistema. En pausa se queda quieto y algo apagado. Fotogramas en `ui/characters/bongo-cat/{left,right}.png`; el personaje sale del registro `ui/js/characters.js` y cambia al momento si se elige otro en los ajustes. | v0.1 |
+| RF-16 | El Bongo Cat asoma en la esquina inferior derecha con ambas patas arriba. En cada golpe del audio del sistema baja las dos si es de bombo (graves) o una, alternando, si es de caja o platillos, y las sube enseguida (≈45 % del pulso, máx. 180 ms). En pausa se queda con las patas arriba y algo apagado. Fotogramas en `ui/characters/bongo-cat/{up,left,right,down}.png`; el personaje sale del registro `ui/js/characters.js` y cambia al momento si se elige otro en los ajustes. | v0.1 |
 | RF-17 | Ventana de ajustes ("Settings…" en la bandeja): ventana normal con marco, ~380×500, con pestañas Rhythm (BPM en vivo y afinado) y Appearance (Location y personaje), no siempre encima; cerrarla solo la oculta. Muestra el BPM en vivo y un punto que destella en cada golpe; sliders de desfase (−200…200 ms, positivo = golpea antes), sensibilidad (confianza mínima 0,05…0,6), BPM mínimo, máximo y preferido; selector de personaje (de momento solo Bongo Cat) y "Reset". Los cambios se aplican al momento y se guardan en `settings.json` (carpeta de configuración de la app). Al arrancar se cargan; si el archivo falta o no es válido se usan los de fábrica. | v0.1 |
 | RF-18 | Clic en el título: trae al frente la app donde suena y, en navegadores (Chromium y Firefox), selecciona la pestaña de esa canción, para poder darle "me gusta" allí. Sin subrayado; solo se ilumina al pasar el ratón. | v0.1 |
 | RF-12 | Atajos de teclado globales configurables. | v0.3 |
@@ -149,6 +149,10 @@ visible junto a la taskbar, sin cambiar de ventana ni de pestaña.
 | `next_track` | — | Siguiente pista. |
 | `previous_track` | — | Pista anterior. |
 | `cycle_source` | — | Fija la siguiente app con sesión como activa. |
+| `toggle_shuffle` | — | Activa o desactiva el aleatorio de la sesión activa. |
+| `cycle_repeat` | — | Repetir: no → lista → pista → no. |
+| `page_controls` | — | Lee aleatorio/repetir de YouTube Music en el navegador: `{ shuffle: boolean, repeat: "none" \| "track" \| "list" \| null }`. |
+| `press_page_control` | `{ control: "shuffle" \| "repeat" }` | Pulsa ese botón de YouTube Music. Devuelve `false` si no lo encontró. |
 | `seek` | `{ positionMs: number }` | Salta a esa posición (ms desde el inicio de la pista). |
 | `focus_source` | `{ source: string \| null, title: string }` | Trae al frente la app (y la pestaña) donde suena. Devuelve `false` si no la encontró. |
 | `get_lyrics` | `{ query: { title, artist, album, durationMs } }` | Busca la letra en LRCLIB. Devuelve `Lyrics` o `null` si no hay; error si falla la red. |
@@ -171,6 +175,8 @@ murió. `set_settings` devuelve error si no pudo guardar el archivo (los ajustes
   };
   character: string;        // clave de ui/js/characters.js (defecto "bongo-cat")
   position: "top" | "left" | "right";  // borde del panel (defecto "top")
+  launchAtStartup: boolean; // arrancar con Windows (defecto true)
+  keepOpen: boolean;        // panel siempre abierto, = "Keep panel open" de la bandeja (defecto false)
 }
 ```
 
@@ -201,6 +207,8 @@ murió. `set_settings` devuelve error si no pudo guardar el archivo (los ajustes
   durationMs: number;    // 0 = desconocida
   updatedAtMs: number;   // ms Unix
   canSeek: boolean;
+  shuffle: boolean | null;            // null = la app no permite cambiarlo
+  repeat: "none" | "track" | "list" | null;  // null = la app no permite cambiarlo
 }
 ```
 
@@ -210,7 +218,7 @@ calcula `positionMs + (Date.now() - updatedAtMs)`, limitado a `durationMs`.
 `panel` — payload `boolean`. `true`: la UI añade la clase `open` (el panel baja). `false`: la
 quita (sube). La duración de la animación CSS (`--slide`) debe coincidir con `ANIM` en `reveal.rs`.
 
-`beat` — payload `{ confidence: number; bpm: number }` (confianza 0–1 y tempo estimado). Solo
+`beat` — payload `{ confidence: number; bpm: number; kick: boolean }` (confianza 0–1, tempo estimado y si el golpe es de bombo: se comparan los graves de los pulsos pares e impares pasados, así un bajo constante no cuenta). Solo
 llega con el panel abierto o la ventana de ajustes visible.
 
 `settings-changed` — payload `Settings` (ya saneados). Se emite a todas las ventanas tras cada
@@ -221,7 +229,7 @@ llega con el panel abierto o la ventana de ajustes visible.
 | Versión | Contenido |
 |---|---|
 | v0.1 | RF-01…RF-08. Primera compilación y prueba con Spotify + YouTube Music. |
-| v0.2 | Eventos nativos de GSMTC en vez de polling. Elegir monitor (RF-09), RF-10. Una sola instancia. No abrir con apps a pantalla completa. |
+| v0.2 | Eventos nativos de GSMTC en vez de polling. Elegir monitor (RF-09). Una sola instancia. No abrir con apps a pantalla completa. |
 | v0.3 | RF-12, RF-13. |
 | v0.4 | RF-14 (la ventana de ajustes y la persistencia ya existen, ver RF-17). |
 | v1.0 | Instalador firmado, actualizaciones automáticas. |
