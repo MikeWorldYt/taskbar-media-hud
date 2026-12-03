@@ -32,6 +32,9 @@ pub struct Onset {
     pub total: f32,
     pub low: f32,
     pub high: f32,
+    /// Graves y medios-bajos (bombo, bajo, cuerpo de la caja), sin los platillos: sirve
+    /// para elegir el pulso de la batería y no el de los hi-hats, que va al doble.
+    pub body: f32,
 }
 
 #[derive(Default, Clone, Copy)]
@@ -118,6 +121,9 @@ impl OnsetEnvelope {
                     0 => onset.low += rel,
                     2 | 3 => onset.high += rel,
                     _ => {}
+                }
+                if i < 2 {
+                    onset.body += w * rel;
                 }
             }
         }
