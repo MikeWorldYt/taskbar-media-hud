@@ -15,12 +15,6 @@ use tauri::{Emitter, Manager};
 fn main() {
     tauri::Builder::default()
         .setup(|app| {
-            let handle = app.handle().clone();
-            let media = media_core::spawn(move |state| {
-                let _ = handle.emit(events::MEDIA_STATE, state);
-            });
-            app.manage(media);
-
             let store = settings::Store::load(app.handle());
             let initial = store.get();
             let tuning = initial.tuning;
@@ -31,13 +25,22 @@ fn main() {
             reveal::make_non_activating(&main);
             main.show()?;
 
-            // El gato: escucha el audio solo con el panel abierto o los ajustes a la vista.
+            // El gato: escucha mientras suena música (aunque el panel esté cerrado,
+            // para que al abrirlo ya lleve el ritmo) o con los ajustes a la vista.
             let handle = app.handle().clone();
             let listener = audio_beat::spawn(tuning, move |beat| {
                 let _ = handle.emit(events::BEAT, beat);
             });
             let gate = beat::BeatGate::new(listener);
             app.manage(gate.clone());
+
+            let handle = app.handle().clone();
+            let playing = gate.clone();
+            let media = media_core::spawn(move |state| {
+                playing.set_playing(state.playing);
+                let _ = handle.emit(events::MEDIA_STATE, state);
+            });
+            app.manage(media);
 
             let reveal = reveal::Reveal::default();
             reveal.set_position(initial.position);

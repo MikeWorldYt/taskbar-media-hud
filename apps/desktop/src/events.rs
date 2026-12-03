@@ -7,7 +7,7 @@ pub const MEDIA_STATE: &str = "media-state";
 /// Payload: `bool`. `true` = el panel debe bajar, `false` = debe subir.
 pub const PANEL: &str = "panel";
 
-/// Payload: `audio_beat::Beat` (`{ confidence, bpm }`). Solo se emite con el
+/// Payload: `audio_beat::Beat` (`{ confidence, bpm, kick, barBeat }`). Solo se emite con el
 /// panel abierto o la ventana de ajustes visible.
 pub const BEAT: &str = "beat";
 
