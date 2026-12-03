@@ -45,4 +45,6 @@ pub struct Beat {
     /// Confianza del tempo actual, 0–1.
     pub confidence: f32,
     pub bpm: f32,
+    /// El pulso cae en un golpe de bombo (graves) y no de caja o platillos.
+    pub kick: bool,
 }

@@ -17,7 +17,7 @@ use std::collections::VecDeque;
 
 use std::sync::{Arc, Mutex};
 
-use crate::onset::{OnsetEnvelope, BLOCK_SECS};
+use crate::onset::{Onset, OnsetEnvelope, BLOCK_SECS};
 use crate::{Beat, Tuning};
 
 const WINDOW_SECS: f64 = 6.0;
@@ -33,6 +33,14 @@ const HOLD_SECS: f64 = 2.0;
 const SNAP_FRACTION: f64 = 0.25;
 /// Cuánto se corrige la fase en cada estimación cuando la diferencia es pequeña.
 const PHASE_GAIN: f64 = 0.5;
+
+/// Ventana alrededor de cada pulso pasado para medir su golpe (ver `is_kick`).
+const KIND_WINDOW_SECS: f64 = 0.06;
+/// Diferencia mínima de "parte de graves" entre pulsos pares e impares para
+/// decir que unos son de bombo y otros de caja.
+const KICK_CONTRAST: f32 = 0.12;
+/// Sin contraste, es bombo si los graves son al menos esta parte del golpe.
+const KICK_SHARE: f32 = 0.6;
 
 fn blocks(secs: f64) -> f64 {
     secs / BLOCK_SECS
@@ -51,8 +59,10 @@ struct Clock {
 
 pub struct BeatTracker {
     onsets: OnsetEnvelope,
-    scratch: Vec<f32>,
+    scratch: Vec<Onset>,
     history: VecDeque<f32>,
+    /// Graves y medios-agudos de cada bloque, en paralelo a `history`.
+    bands: VecDeque<(f32, f32)>,
     window: usize,
     /// Bloques procesados en total.
     block: u64,
@@ -72,6 +82,7 @@ impl BeatTracker {
             onsets: OnsetEnvelope::new(sample_rate, channels),
             scratch: Vec::with_capacity(64),
             history: VecDeque::with_capacity(window),
+            bands: VecDeque::with_capacity(window),
             window,
             block: 0,
             since_estimate: 0,
@@ -101,6 +112,7 @@ impl BeatTracker {
                 beat = Some(Beat {
                     confidence,
                     bpm: bpm as f32,
+                    kick: self.is_kick(),
                 });
             }
         }
@@ -119,11 +131,49 @@ impl BeatTracker {
         self.block as f64 - 1.0
     }
 
-    fn on_block(&mut self, onset: f32) -> Option<f32> {
+    /// Si el pulso que acaba de salir es de bombo. No se puede mirar el golpe
+    /// actual (el pulso sale antes de que llegue), así que se comparan los
+    /// pulsos pasados: los pares (2, 4, 6 atrás, que caen como este) contra los
+    /// impares. Así un bajo constante, que sube los graves en todos, no cuenta.
+    fn is_kick(&self) -> bool {
+        let Some(clock) = self.clock.as_ref() else {
+            return false;
+        };
+        let lead = blocks(self.tuning.offset_ms as f64 / 1000.0);
+        let half = blocks(KIND_WINDOW_SECS);
+        let last = self.bands.len() as f64 - 1.0;
+        // Parte de graves (0–1) del golpe `k` pulsos atrás.
+        let share = |k: f64| -> Option<f32> {
+            let center = last + lead - k * clock.period;
+            if center - half < 0.0 {
+                return None;
+            }
+            let (from, to) = ((center - half) as usize, (center + half).min(last) as usize);
+            let (low, high) = self
+                .bands
+                .range(from..=to)
+                .fold((0.0f32, 0.0f32), |(l, h), &(bl, bh)| (l.max(bl), h.max(bh)));
+            (low + high > 0.0).then(|| low / (low + high))
+        };
+        let mean = |ks: [f64; 3]| {
+            let v: Vec<f32> = ks.into_iter().filter_map(share).collect();
+            (!v.is_empty()).then(|| v.iter().sum::<f32>() / v.len() as f32)
+        };
+        match (mean([2.0, 4.0, 6.0]), mean([1.0, 3.0, 5.0])) {
+            (Some(same), Some(other)) if (same - other).abs() >= KICK_CONTRAST => same > other,
+            // Bombo en todos los tiempos (four-on-the-floor) o sin contraste claro.
+            (Some(same), _) => same >= KICK_SHARE,
+            _ => false,
+        }
+    }
+
+    fn on_block(&mut self, onset: Onset) -> Option<f32> {
         if self.history.len() == self.window {
             self.history.pop_front();
+            self.bands.pop_front();
         }
-        self.history.push_back(onset);
+        self.history.push_back(onset.total);
+        self.bands.push_back((onset.low, onset.high));
         self.block += 1;
         self.since_estimate += 1;
 
@@ -458,6 +508,57 @@ mod tests {
         for d in intervals_after(&times, 6.0) {
             assert!((d - period as f64).abs() <= 0.025, "intervalo {d:.3}");
         }
+    }
+
+    #[test]
+    fn distingue_bombo_y_caja() {
+        assert_kicks_on_even_beats(0.0);
+    }
+
+    #[test]
+    fn distingue_bombo_y_caja_con_bajo_en_cada_tiempo() {
+        assert_kicks_on_even_beats(0.4);
+    }
+
+    /// Bombo en los tiempos pares, caja en los impares, a 100 bpm, más una nota
+    /// de bajo de volumen `bass` en todos los tiempos.
+    fn assert_kicks_on_even_beats(bass: f32) {
+        let period = 0.6_f32;
+        let audio = render(14.0, |t| {
+            let n = (t / period).floor() as i64;
+            let since = t - n as f32 * period;
+            let hit = if n % 2 == 0 {
+                kick(since, 0.8)
+            } else {
+                snare(since, t, 0.5)
+            };
+            let note = (TAU * 110.0 * t).sin() * bass * (-since * 4.0).exp();
+            hit + note + pad(t)
+        });
+        let mut tracker = BeatTracker::new(RATE, 2, Default::default());
+        let got: Vec<(f64, bool)> = audio
+            .chunks(CHUNK)
+            .enumerate()
+            .filter_map(|(i, c)| {
+                let b = tracker.push(c.iter().copied())?;
+                Some((i as f64 * BLOCK_SECS, b.kick))
+            })
+            .filter(|&(t, _)| t >= 6.0)
+            .collect();
+        assert!(got.len() >= 8, "pocos pulsos: {}", got.len());
+        let mut right = 0;
+        for &(t, kick) in &got {
+            // El pulso sale un poco antes (offset): se redondea al tiempo más cercano.
+            let n = (t / period as f64).round() as i64;
+            if kick == (n % 2 == 0) {
+                right += 1;
+            }
+        }
+        assert!(
+            right * 10 >= got.len() * 9,
+            "{right}/{} bien: {got:?}",
+            got.len()
+        );
     }
 
     #[test]

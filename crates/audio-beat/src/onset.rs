@@ -25,6 +25,15 @@ const SILENCE: f32 = 1e-7;
 /// Subidas menores que esta fracción de la amplitud se ignoran (rizado, ruido).
 const RISE_FLOOR: f32 = 0.05;
 
+/// Onset de un bloque: el total y la parte de graves y de medios-agudos (sin
+/// pesos, cada banda relativa a su nivel habitual) para distinguir bombo y caja.
+#[derive(Debug, Default, Clone, Copy)]
+pub struct Onset {
+    pub total: f32,
+    pub low: f32,
+    pub high: f32,
+}
+
 #[derive(Default, Clone, Copy)]
 struct Band {
     env1: f32,
@@ -62,7 +71,7 @@ impl OnsetEnvelope {
     }
 
     /// Procesa muestras intercaladas y llama a `on_block` con el onset de cada bloque completo.
-    pub fn push(&mut self, samples: impl Iterator<Item = f32>, mut on_block: impl FnMut(f32)) {
+    pub fn push(&mut self, samples: impl Iterator<Item = f32>, mut on_block: impl FnMut(Onset)) {
         for s in samples {
             self.frame_sum += s;
             self.frame_len += 1;
@@ -91,9 +100,9 @@ impl OnsetEnvelope {
         }
     }
 
-    fn end_block(&mut self) -> f32 {
-        let mut onset = 0.0;
-        for (band, w) in self.bands.iter_mut().zip(WEIGHTS) {
+    fn end_block(&mut self) -> Onset {
+        let mut onset = Onset::default();
+        for (i, (band, w)) in self.bands.iter_mut().zip(WEIGHTS).enumerate() {
             let amp = if band.env < SILENCE {
                 0.0
             } else {
@@ -103,7 +112,13 @@ impl OnsetEnvelope {
             band.prev_amp = amp;
             band.level += (amp - band.level) / LEVEL_BLOCKS;
             if amp > 0.0 && rise > RISE_FLOOR * amp {
-                onset += w * rise / band.level.max(amp * 0.1);
+                let rel = rise / band.level.max(amp * 0.1);
+                onset.total += w * rel;
+                match i {
+                    0 => onset.low += rel,
+                    2 | 3 => onset.high += rel,
+                    _ => {}
+                }
             }
         }
         onset
