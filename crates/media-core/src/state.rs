@@ -1,5 +1,15 @@
 use serde::Serialize;
 
+/// Modo de repetición de la sesión.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Repeat {
+    #[default]
+    None,
+    Track,
+    List,
+}
+
 /// Foto del estado de la sesión activa. Se serializa en camelCase porque es el
 /// contrato con la UI (ver `spec/spec.md`, sección "Contrato UI ↔ backend").
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
@@ -26,4 +36,8 @@ pub struct MediaState {
     pub updated_at_ms: i64,
     /// La app permite saltar a una posición.
     pub can_seek: bool,
+    /// Modo aleatorio. `None` = la app no permite cambiarlo.
+    pub shuffle: Option<bool>,
+    /// Modo de repetición. `None` = la app no permite cambiarlo.
+    pub repeat: Option<Repeat>,
 }

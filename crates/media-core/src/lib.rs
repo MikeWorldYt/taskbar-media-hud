@@ -15,7 +15,7 @@ mod thumbnail;
 mod worker;
 
 pub use command::Command;
-pub use state::MediaState;
+pub use state::{MediaState, Repeat};
 
 use std::sync::mpsc::{self, Sender};
 

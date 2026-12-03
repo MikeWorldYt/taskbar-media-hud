@@ -14,8 +14,9 @@ use windows::Media::Control::{
     GlobalSystemMediaTransportControlsSessionManager as SessionManager,
     GlobalSystemMediaTransportControlsSessionPlaybackStatus as PlaybackStatus,
 };
+use windows::Media::MediaPlaybackAutoRepeatMode as RepeatMode;
 
-use crate::{thumbnail, Command, MediaState};
+use crate::{thumbnail, Command, MediaState, Repeat};
 
 const POLL: Duration = Duration::from_millis(500);
 /// Relecturas de la carátula tras cambiar de pista (desde el cambio): los navegadores
@@ -116,6 +117,25 @@ impl Worker {
                 let ticks = start + position_ms as i64 * TICKS_PER_MS;
                 s.TryChangePlaybackPositionAsync(ticks)?.get()?
             }
+            Command::ToggleShuffle => {
+                let on = s
+                    .GetPlaybackInfo()?
+                    .IsShuffleActive()
+                    .and_then(|r| r.Value());
+                s.TryChangeShuffleActiveAsync(!on.unwrap_or(false))?.get()?
+            }
+            Command::CycleRepeat => {
+                let mode = s
+                    .GetPlaybackInfo()?
+                    .AutoRepeatMode()
+                    .and_then(|r| r.Value());
+                let next = match mode.unwrap_or(RepeatMode::None) {
+                    RepeatMode::List => RepeatMode::Track,
+                    RepeatMode::Track => RepeatMode::None,
+                    _ => RepeatMode::List,
+                };
+                s.TryChangeAutoRepeatModeAsync(next)?.get()?
+            }
             Command::CycleSource => unreachable!(),
         };
         Ok(())
@@ -162,6 +182,32 @@ impl Worker {
             .and_then(|i| i.Controls().ok())
             .and_then(|c| c.IsPlaybackPositionEnabled().ok())
             .unwrap_or(false);
+        let controls = info.as_ref().and_then(|i| i.Controls().ok());
+        let shuffle = controls
+            .as_ref()
+            .and_then(|c| c.IsShuffleEnabled().ok())
+            .unwrap_or(false)
+            .then(|| {
+                info.as_ref()
+                    .and_then(|i| i.IsShuffleActive().ok())
+                    .and_then(|r| r.Value().ok())
+                    .unwrap_or(false)
+            });
+        let repeat = controls
+            .as_ref()
+            .and_then(|c| c.IsRepeatEnabled().ok())
+            .unwrap_or(false)
+            .then(|| {
+                match info
+                    .as_ref()
+                    .and_then(|i| i.AutoRepeatMode().ok())
+                    .and_then(|r| r.Value().ok())
+                {
+                    Some(RepeatMode::Track) => Repeat::Track,
+                    Some(RepeatMode::List) => Repeat::List,
+                    _ => Repeat::None,
+                }
+            });
         let timeline = read_timeline(&s).unwrap_or_default();
 
         // La carátula se lee al cambiar de pista, se relee unas pocas veces
@@ -212,6 +258,8 @@ impl Worker {
             duration_ms: timeline.duration_ms,
             updated_at_ms: timeline.updated_at_ms,
             can_seek,
+            shuffle,
+            repeat,
         })
     }
 }
