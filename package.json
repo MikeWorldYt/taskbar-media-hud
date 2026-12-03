@@ -1,6 +1,6 @@
 {
   "name": "taskbar-media-hud",
-  "version": "0.0.2",
+  "version": "0.0.3",
   "private": true,
   "description": "Solo herramientas de desarrollo (CLI de Tauri). La UI no usa npm.",
   "scripts": {

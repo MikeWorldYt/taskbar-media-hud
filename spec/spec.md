@@ -4,7 +4,7 @@
 |---|---|
 | Versión del documento | 0.3 |
 | Fecha | 2026-11-30 |
-| Estado | Borrador; app 0.0.2: panel oculto en un borde (arriba, izquierda o derecha), letras y ventana de ajustes |
+| Estado | Borrador; app 0.0.3: panel oculto en un borde (arriba, izquierda o derecha), letras y ventana de ajustes |
 
 ## 1. Objetivo
 

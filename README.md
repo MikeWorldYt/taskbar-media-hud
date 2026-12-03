@@ -2,7 +2,7 @@
 
 A tiny hidden media panel for Windows that drops down from the top of your screen to control whatever is playing.
 
-> Version 0.0.2 · Windows 10 (1809+) and Windows 11
+> Version 0.0.3 · Windows 10 (1809+) and Windows 11
 
 ## Features
 
@@ -19,7 +19,7 @@ A tiny hidden media panel for Windows that drops down from the top of your scree
 
 ## Installation
 
-1. Download `Taskbar.Media.HUD_0.0.2_x64-setup.exe` from the [Releases page](https://github.com/MikeWorldYt/taskbar-media-hud/releases).
+1. Download `Taskbar.Media.HUD_0.0.3_x64-setup.exe` from the [Releases page](https://github.com/MikeWorldYt/taskbar-media-hud/releases).
 2. Run it.
 
 The installer is not code-signed yet, so Windows SmartScreen may show a warning. Click **More info**, then **Run anyway**.
