@@ -1005,6 +1005,106 @@ mod tests {
         assert!((bpm - 75.0).abs() < 3.0, "bpm = {bpm}");
     }
 
+    /// Acorde de piano: tres notas con ataque de 15 ms y caída lenta (0,6 s).
+    fn chord(since: f32, t: f32, root: f32, amp: f32) -> f32 {
+        if since < 0.0 {
+            return 0.0;
+        }
+        let env = (since / 0.015).min(1.0) * (-since / 0.6).exp();
+        [1.0, 1.26, 1.5]
+            .iter()
+            .map(|r| (TAU * root * r * t).sin())
+            .sum::<f32>()
+            * env
+            * amp
+    }
+
+    #[test]
+    fn sigue_un_piano_sin_bateria() {
+        // 100 bpm, un acorde por tiempo que cambia de nota, sin percusión, con
+        // cuerdas sostenidas de fondo.
+        let period = 0.6_f32;
+        let roots = [220.0, 196.0, 247.0, 175.0];
+        let audio = render(16.0, |t| {
+            let n = (t / period).floor() as i64;
+            let since = t - n as f32 * period;
+            let root = roots[(n % 4) as usize];
+            let strings = (TAU * 330.0 * t).sin() * 0.08;
+            chord(since, t, root, 0.15) + strings + pad(t)
+        });
+        let (times, tracker) = beats(&audio);
+        let bpm = tracker.bpm().expect("debería tener tempo");
+        assert!((bpm - 100.0).abs() < 3.0, "bpm = {bpm}");
+        let iv = intervals_after(&times, 6.0);
+        assert!(iv.len() >= 12, "pocos pulsos: {times:?}");
+        for d in iv {
+            assert!((d - period as f64).abs() <= 0.03, "intervalo {d:.3}");
+        }
+    }
+
+    #[test]
+    fn sigue_notas_ligadas_con_pedal() {
+        // 100 bpm: cada tiempo entra una nota nueva (ataque de 60 ms) y la anterior
+        // sigue sonando (pedal): el volumen total casi no sube, cambia la nota.
+        let period = 0.6_f32;
+        let notes = [262.0, 330.0, 392.0, 294.0, 349.0, 440.0, 247.0, 311.0];
+        let audio = render(16.0, |t| {
+            let n = (t / period).floor() as i64;
+            let mut x = 0.0;
+            for back in 0..3 {
+                let k = n - back;
+                if k < 0 {
+                    continue;
+                }
+                let since = t - k as f32 * period;
+                let env = (since / 0.06).min(1.0) * (-since / 1.5).exp();
+                x += (TAU * notes[(k % 8) as usize] * t).sin() * env * 0.12;
+            }
+            x + pad(t)
+        });
+        let (times, tracker) = beats(&audio);
+        let bpm = tracker.bpm().expect("debería tener tempo");
+        assert!((bpm - 100.0).abs() < 3.0, "bpm = {bpm}");
+        let iv = intervals_after(&times, 6.0);
+        assert!(iv.len() >= 12, "pocos pulsos: {times:?}");
+    }
+
+    /// Analiza una grabación de `--example record`. No corre por defecto:
+    /// `AUDIO_BEAT_FILE=… AUDIO_BEAT_RATE=192000 cargo test -p audio-beat analiza -- --ignored --nocapture`
+    #[test]
+    #[ignore]
+    fn analiza_una_grabacion() {
+        let path = std::env::var("AUDIO_BEAT_FILE").expect("AUDIO_BEAT_FILE");
+        let rate: f32 = std::env::var("AUDIO_BEAT_RATE")
+            .ok()
+            .and_then(|s| s.parse().ok())
+            .unwrap_or(48_000.0);
+        let bytes = std::fs::read(path).expect("no se pudo leer");
+        let samples: Vec<f32> = bytes
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .map(|b| f32::from_le_bytes(*b))
+            .collect();
+        let chunk = (rate / 100.0) as usize * 2;
+        let mut t = BeatTracker::new(rate, 2, Default::default());
+        let mut last = 0.0;
+        for (i, c) in samples.chunks(chunk).enumerate() {
+            if let Some(b) = t.push(c.iter().copied()) {
+                let at = i as f64 * BLOCK_SECS;
+                println!(
+                    "{at:6.2}s +{:.3} {:6.1} bpm conf {:.2} kick {} bar {}",
+                    at - last,
+                    b.bpm,
+                    b.confidence,
+                    b.kick as u8,
+                    b.bar_beat
+                );
+                last = at;
+            }
+        }
+    }
+
     #[test]
     fn el_silencio_no_da_pulsos() {
         let (times, _) = beats(&vec![0.0; (RATE * 6.0) as usize * 2]);
