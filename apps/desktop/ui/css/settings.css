@@ -80,6 +80,8 @@ html, body {
   font-weight: 600;
 }
 .segmented input:focus-visible + span { outline: 2px solid var(--fg); outline-offset: 1px; }
+.check { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.check input { accent-color: var(--accent); width: 15px; height: 15px; }
 .hint-full { margin-left: 0; margin-top: 2px; }
 
 /* ── Tempo en vivo ───────────────────────────────────────────────── */

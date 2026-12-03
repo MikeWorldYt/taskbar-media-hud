@@ -11,6 +11,8 @@ export const media = {
   next: () => call("next_track"),
   previous: () => call("previous_track"),
   cycleSource: () => call("cycle_source"),
+  toggleShuffle: () => call("toggle_shuffle"),
+  cycleRepeat: () => call("cycle_repeat"),
   /**
    * Trae al frente la app (o pestaña) donde suena la pista.
    * @param {string | null} source
@@ -20,6 +22,21 @@ export const media = {
   focusSource: (source, title) =>
     invoke("focus_source", { source, title }).catch((e) => {
       console.error("focus_source", e);
+      return false;
+    }),
+  /**
+   * Aleatorio y repetir de la página de YouTube Music (los navegadores no los dan a GSMTC).
+   * @returns {Promise<{ shuffle: boolean, repeat: "none" | "track" | "list" | null }>}
+   */
+  pageControls: () =>
+    invoke("page_controls").catch((e) => {
+      console.error("page_controls", e);
+      return { shuffle: false, repeat: null };
+    }),
+  /** @param {"shuffle" | "repeat"} control  @returns {Promise<boolean>} */
+  pressPageControl: (control) =>
+    invoke("press_page_control", { control }).catch((e) => {
+      console.error("press_page_control", e);
       return false;
     }),
   /** @param {number} positionMs */

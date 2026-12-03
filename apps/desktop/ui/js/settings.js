@@ -15,6 +15,8 @@ const ui = {
   bpm: $("bpm"),
   confidence: $("confidence"),
   character: $("character"),
+  launchAtStartup: $("launchAtStartup"),
+  keepOpen: $("keepOpen"),
   reset: $("reset"),
 };
 
@@ -43,6 +45,8 @@ function render(s) {
   }
   const radio = document.querySelector(`input[name="position"][value="${s.position}"]`);
   if (radio) radio.checked = true;
+  ui.launchAtStartup.checked = s.launchAtStartup;
+  ui.keepOpen.checked = s.keepOpen;
   if (!(s.character in CHARACTERS)) ui.character.add(new Option(s.character, s.character));
   ui.character.value = s.character;
 }
@@ -53,7 +57,13 @@ function read() {
   const position = /** @type {HTMLInputElement | null} */ (
     document.querySelector('input[name="position"]:checked')
   )?.value ?? "top";
-  return { tuning, character: ui.character.value, position };
+  return {
+    tuning,
+    character: ui.character.value,
+    position,
+    launchAtStartup: ui.launchAtStartup.checked,
+    keepOpen: ui.keepOpen.checked,
+  };
 }
 
 /** Últimos ajustes confirmados por el backend (ya saneados). */
@@ -78,6 +88,8 @@ for (const id of TUNING_FIELDS) {
   });
 }
 ui.character.addEventListener("change", () => settings.set(read()));
+ui.launchAtStartup.addEventListener("change", () => settings.set(read()));
+ui.keepOpen.addEventListener("change", () => settings.set(read()));
 for (const radio of document.querySelectorAll('input[name="position"]')) {
   radio.addEventListener("change", () => settings.set(read()));
 }

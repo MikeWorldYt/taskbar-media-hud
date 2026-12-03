@@ -36,6 +36,9 @@
         </div>
 
         <div class="controls">
+          <button id="shuffle" class="toggle" title="Shuffle">
+            <svg viewBox="0 0 24 24"><path d="M10.6 9.2 5.4 4 4 5.4l5.2 5.2zM14.5 4l2 2L4 18.6 5.4 20 18 7.5l2 2V4zm.3 9.4-1.4 1.4 3.1 3.1-2 2.1H20v-5.5l-2 2z"/></svg>
+          </button>
           <button id="prev" title="Previous">
             <svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zM9.5 12 18 6v12z"/></svg>
           </button>
@@ -45,6 +48,10 @@
           </button>
           <button id="next" title="Next">
             <svg viewBox="0 0 24 24"><path d="M16 6h2v12h-2zM6 6l8.5 6L6 18z"/></svg>
+          </button>
+          <button id="repeat" class="toggle" title="Repeat">
+            <svg viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2z"/></svg>
+            <span class="one">1</span>
           </button>
         </div>
       </div>
@@ -56,9 +63,11 @@
     </div>
 
     <!-- Personaje (Bongo Cat por defecto): un fotograma por pata; se alternan en cada golpe. -->
-    <div id="cat" class="cat" data-paw="r" aria-hidden="true">
+    <div id="cat" class="cat" data-paw="up" aria-hidden="true">
+      <img class="frame frame-up" src="characters/bongo-cat/up.png" alt="" />
       <img class="frame frame-l" src="characters/bongo-cat/left.png" alt="" />
       <img class="frame frame-r" src="characters/bongo-cat/right.png" alt="" />
+      <img class="frame frame-down" src="characters/bongo-cat/down.png" alt="" />
     </div>
   </section>
 

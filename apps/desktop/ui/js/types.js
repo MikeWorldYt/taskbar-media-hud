@@ -13,6 +13,8 @@
  * @property {number} durationMs   0 = desconocida
  * @property {number} updatedAtMs  ms Unix
  * @property {boolean} canSeek
+ * @property {boolean | null} shuffle  null = la app no permite cambiarlo
+ * @property {"none" | "track" | "list" | null} repeat  null = la app no permite cambiarlo
  */
 
 /**
@@ -20,6 +22,7 @@
  * @typedef {Object} Beat
  * @property {number} confidence  0–1, seguridad del detector en el tempo
  * @property {number} bpm         tempo estimado
+ * @property {boolean} kick       golpe de bombo (ambas patas) o de caja (una)
  */
 
 /**
@@ -38,6 +41,8 @@
  * @property {Tuning} tuning
  * @property {string} character  clave de `characters.js`, p. ej. "bongo-cat"
  * @property {"top" | "left" | "right"} position  borde del que sale el panel
+ * @property {boolean} launchAtStartup  arrancar con Windows
+ * @property {boolean} keepOpen  panel siempre abierto ("Keep panel open")
  */
 
 /**

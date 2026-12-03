@@ -21,6 +21,8 @@ export function mountPlayer(root) {
     artist: el("#artist"),
     iconPlay: el("#icon-play"),
     iconPause: el("#icon-pause"),
+    shuffle: el("#shuffle"),
+    repeat: el("#repeat"),
   };
   const timeline = mountTimeline(el("#timeline"), () => root.classList.contains("open"));
   mountCat(el("#cat"), () => root.classList.contains("playing"));
@@ -63,6 +65,44 @@ export function mountPlayer(root) {
   el("#play").addEventListener("click", media.togglePlayPause);
   el("#next").addEventListener("click", media.next);
   el("#prev").addEventListener("click", media.previous);
+  // Aleatorio y repetir: por GSMTC si la app los da; si no (navegadores), con
+  // los botones de la página de YouTube Music.
+  /** @type {{ shuffle: boolean, repeat: "none" | "track" | "list" | null }} */
+  let page = { shuffle: false, repeat: null };
+  let pageKey = "";
+  let pageBusy = false;
+  const needsPage = (s) => Boolean(s?.source) && (s.shuffle == null || s.repeat == null);
+  async function refreshPage() {
+    if (pageBusy || !needsPage(current)) return;
+    pageBusy = true;
+    try {
+      page = await media.pageControls();
+    } finally {
+      pageBusy = false;
+    }
+    paintToggles();
+  }
+  ui.shuffle.addEventListener("click", async () => {
+    if (current?.shuffle != null) return media.toggleShuffle();
+    if (await media.pressPageControl("shuffle")) setTimeout(refreshPage, 400);
+  });
+  ui.repeat.addEventListener("click", async () => {
+    if (current?.repeat != null) return media.cycleRepeat();
+    if (await media.pressPageControl("repeat")) setTimeout(refreshPage, 400);
+  });
+
+  function paintToggles() {
+    const s = current;
+    if (!s) return;
+    const shuffle = s.shuffle ?? (page.shuffle ? false : null);
+    const repeat = s.repeat ?? page.repeat;
+    ui.shuffle.disabled = shuffle == null;
+    ui.shuffle.classList.toggle("on", Boolean(shuffle));
+    ui.repeat.disabled = repeat == null;
+    ui.repeat.classList.toggle("on", repeat === "list" || repeat === "track");
+    ui.repeat.classList.toggle("track", repeat === "track");
+    ui.repeat.title = { track: "Repeat: track", list: "Repeat: all" }[repeat] ?? "Repeat";
+  }
   ui.source.addEventListener("click", media.cycleSource);
 
   // El título lleva a la app (o pestaña) donde suena, p. ej. para darle "me gusta".
@@ -100,6 +140,15 @@ export function mountPlayer(root) {
     ui.iconPlay.toggleAttribute("hidden", s.playing);
     ui.iconPause.toggleAttribute("hidden", !s.playing);
 
+    // Aleatorio y repetir: apagados si ni la app ni la página dejan cambiarlos.
+    const key = `${s.source}\u0000${s.title}`;
+    if (key !== pageKey) {
+      pageKey = key;
+      page = { shuffle: false, repeat: null };
+      if (root.classList.contains("open")) refreshPage();
+    }
+    paintToggles();
+
     timeline.update(s);
     lyricsPage.update(s);
   }
@@ -110,6 +159,7 @@ export function mountPlayer(root) {
     if (open) {
       timeline.wake();
       lyricsPage.wake();
+      refreshPage();
     }
   });
 }
