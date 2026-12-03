@@ -20,7 +20,7 @@ mantenla al día cuando cambie el comportamiento.
 - `crates/app-focus/`: trae al frente la app o la pestaña del navegador que suena (Win32 + UI
   Automation). Sin Tauri; bloqueante, llamar desde `spawn_blocking`.
 - `apps/desktop/`: la app Tauri. Une `media-core` con la ventana, la bandeja y la UI. `src/reveal.rs` controla el panel oculto (Win32: cursor y estilo no activable).
-  `src/settings.rs` guarda los ajustes en `settings.json`; `src/beat.rs` enciende la escucha si el
+  `src/settings.rs` guarda los ajustes en `settings.json`; `src/beat.rs` enciende la escucha mientras suena música, si el
   panel está abierto o la ventana de ajustes (`settings`, creada en `src/window.rs`) está visible.
   Nada de llamadas a la API `windows::Media` aquí.
 - `apps/desktop/ui/`: `index.html` (panel) y `settings.html` (ajustes). Los personajes viven en
