@@ -1,8 +1,44 @@
+<div align="center">
+
 # Taskbar Media HUD
 
-A tiny hidden media panel for Windows that drops down from the top of your screen to control whatever is playing.
+**A tiny hidden media panel for Windows** that drops down from the edge of your screen to control whatever is playing: Spotify, YouTube Music, browsers, VLC and any other app that shows up in the Windows media flyout.
 
-> Version 0.0.3 · Windows 10 (1809+) and Windows 11
+[![Release](https://img.shields.io/github/v/release/MikeWorldYt/taskbar-media-hud?label=release&color=00b386)](https://github.com/MikeWorldYt/taskbar-media-hud/releases)
+[![Platform](https://img.shields.io/badge/platform-Windows%2010%201809%2B%20%7C%2011-4f8cff)](#installation)
+[![Status](https://img.shields.io/badge/status-early%20development-orange)](#status)
+[![Build](https://img.shields.io/github/actions/workflow/status/MikeWorldYt/taskbar-media-hud/release.yml?label=build)](https://github.com/MikeWorldYt/taskbar-media-hud/actions/workflows/release.yml)
+[![License](https://img.shields.io/github/license/MikeWorldYt/taskbar-media-hud?color=lightgrey)](LICENSE)
+
+[Installation](#installation) ·
+[Usage](#usage) ·
+[Releases](https://github.com/MikeWorldYt/taskbar-media-hud/releases) ·
+[Roadmap](#roadmap) ·
+[Building](#building-from-source)
+
+</div>
+
+---
+
+## Status
+
+**Early development (v0.0.x).** The app is usable day to day, but settings and behavior may still change between releases.
+
+| Area | State |
+|---|---|
+| Playback control, seek, source switching | Stable |
+| Lyrics (LRCLIB) and jump to player | Working |
+| Beat tracking and Bongo Cat | Experimental |
+| Installer | Unsigned: SmartScreen shows a warning |
+| Platform | Windows 10 (1809+) and Windows 11, x64 only |
+
+Planned work is tracked in the [Roadmap](#roadmap).
+
+## Quick start
+
+1. Download the latest installer from the [Releases page](https://github.com/MikeWorldYt/taskbar-media-hud/releases).
+2. Run it. If SmartScreen warns you, click **More info**, then **Run anyway**.
+3. Play something, rest the cursor on the top edge of the screen and the panel slides out.
 
 ## Features
 
@@ -108,3 +144,11 @@ Bongo Cat is a meme created by [@StrayRogue](https://twitter.com/StrayRogue) and
 ## License
 
 [MIT](LICENSE)
+
+---
+
+<div align="center">
+
+Made by [MikeWorldYt](https://github.com/MikeWorldYt) · Issues and pull requests are welcome
+
+</div>
